@@ -7,11 +7,12 @@
 ## 여는 법
 
 - 저장소 맨 위에서 `python3 -m http.server 8765` 후 `http://localhost:8765/?q=A`
-- 조건: `?q=A` `?q=B` `?q=C` `?q=D`, 측정용 자동 모드 `&auto=1`(화면이 좌우로 돌고 앞발이 물건을 차례로 침), 렌더 비율 바꾸기 `&scale=0.5`
-- 끌기 = 둘러보기, 탭 = 앞발(왼쪽 반은 왼발, 오른쪽 반은 오른발)
+- 조건: `?q=A` `?q=B` `?q=C` `?q=D`, 측정용 자동 모드 `&auto=1`(고양이가 두 방을 오가며 물건을 차례로 찾아가 떨어뜨리고, 다 떨어지면 제자리로), 렌더 비율 바꾸기 `&scale=0.5`
+- 조작: 탭하면 거기로 간다(바닥 = 걸어감, 물건 = 다가가서 앞발로 툭, 탁자·콘솔·소파·찬장·식탁 = 뛰어오름). 화면 아래쪽 반을 끌면 직접 걷기(끄는 만큼 빠르게, 가구 가장자리를 넘으면 뛰어내림), 위쪽 반을 끌면 둘러보기
+- 집: 거실(4.6×4.6m)과 부엌(3.8×4.6m), 사이 벽에 문. 물건 11개(거실 5, 부엌 6)
 - 화면 왼쪽 아래에 FPS, 최저 FPS, 첫 화면 시간, 질감 메모리 어림값, 그리기 횟수, 삼각형 수
 
-- 휴대폰으로 보기: claude.ai 비공개 페이지 https://claude.ai/artifact/GMu5DpFFSJy7MoYZCA66jG (기본 D, 아래 A~D 단추로 바꿈). Artifact는 .bin·.hdr 파일을 내주지 않아, 그쪽 사본은 모델 데이터를 .gltf 안에 넣고(.gltf.json) HDRI는 base64 글자(.hdr.txt)로 바꿔 올렸다. 조건은 주소 뒤 `#A`처럼 고른다
+- 휴대폰으로 보기: claude.ai 비공개 페이지(아래 "휴대폰 페이지"). Artifact는 .bin·.hdr 파일을 내주지 않아 `python3 tools/make_artifact.py <폴더>`로 사본을 만들어 올린다(모델 데이터는 .gltf 안에 넣은 .gltf.json, HDRI는 base64 글자 .hdr.txt). 조건은 주소 뒤 `#A`처럼 고른다
 
 ## 조건
 
@@ -45,13 +46,39 @@
 - Ceramic Vase 03 (ceramic_vase_03) — James Ray Cock
 - Brass Vase 01 (brass_vase_01) — Rico Cilliers
 - Jug 01 (jug_01) — Kuutti Siitonen
+- 부엌(2026-12-03 추가): Modern Wooden Cabinet (modern_wooden_cabinet) — Patrik Pangerl
+- Dining Table (dining_table) — Aron Łyczek
+- Dining Chair 02 (dining_chair_02) — James Ray Cock
+- Wooden Bowl 01 (wooden_bowl_01) — Oliver Harries
+- Food Apple 01 (food_apple_01) — Oliver Harries
+- Lemon (lemon) — Kuutti Siitonen
+- Croissant (croissant) — Greg Zaal, Dario Barresi
+- Metal Jug (metal_jug) — Anzor Lezhava
+- Alarm Clock 01 (alarm_clock_01) — Yann Kervran, James Ray Cock
+- Carved Wooden Plate (carved_wooden_plate) — Jan Martens
+- 부엌 바닥 질감 Floor Tiles 06 (floor_tiles_06) — Rob Tuytel
 - 바닥 질감 Wood Floor (wood_floor) — Dimitrios Savva
 - 벽 질감 Beige Wall 001 (beige_wall_001) — Dimitrios Savva, Rico Cilliers
 - HDRI Lythwood Room (lythwood_room) — Greg Zaal
 
 고양이 앞발은 코드로 만든 단순한 모양(구·원기둥 + 코드로 그린 털 무늬)입니다.
 
-## 측정 결과 (2026-12-03)
+## 측정 결과 2: 돌아다니기 (2026-12-03)
+
+거실 + 부엌, 물건 11개, 고양이가 자동으로 두 방을 오가며 물건을 찾아가 떨어뜨리는 30초. 나머지 환경은 아래 1차 측정과 같음(390×844, 빠른 4G, CPU 4배 느리게, SwiftShader). 결과 파일 `results/walk_cpu4.json`, 스크린샷 `results/walk_A~D.jpg`
+
+- D 가벼움+펫캠 35%: 첫 화면 9.6초, 내려받기 7.6MB(요청 107개), 평균 41.5 FPS(하위 1% 20, 최저 15), 프레임 중간값 17ms, 방을 넘을 때 가장 긴 프레임 50ms, 질감 메모리 어림 91MB, 30초에 5개 떨어뜨림
+- C 가벼움: 첫 화면 9.2초, 7.6MB, 평균 12.2 FPS(최저 4.6), 방 넘을 때 133ms, 91MB
+- B 원본+펫캠 50%: 첫 화면 92.2초, 96.5MB, 평균 9.5 FPS(최저 0.7), 방 넘을 때 550ms, 질감 메모리 어림 1.5GB
+- A 원본: 첫 화면 92.1초, 96.5MB, 평균 1.8 FPS. 30초 동안 거실을 벗어나지 못함
+
+읽은 것
+- 방을 늘리고 물건을 11개로 늘리자 2K 원본은 내려받기 96MB, 질감 메모리 1.5GB로 두 배가 됐다. 휴대폰에서는 사실상 불가능
+- D는 돌아다녀도 평균 41 FPS(이 서버 기준)로 1차보다 오히려 높다. 고양이 눈높이(바닥 24cm)에서는 한 화면에 보이는 물건이 적기 때문. 다만 자동 모드에서 고양이가 벽을 코앞에 두고 서는 순간도 있어(`results/walk_D.jpg`) 숫자가 조금 좋게 나왔을 수 있다
+- 방을 넘을 때 따로 불러오는 것은 없어(처음에 다 불러옴) D에서는 끊김이 50ms 정도로 작다. 방이 더 늘면 첫 화면 시간이 계속 늘어나므로, 방마다 나눠 불러오기가 필요해진다
+- 작은 소품의 2K 질감이 특히 낭비다(레몬 하나 5.7MB, 크루아상 6.9MB). 소품은 256~512면 충분해 보인다
+
+## 측정 결과 1: 고정 시점 (2026-12-03)
 
 환경: Playwright Chromium, 휴대폰 세로 390×844(2배 화면), 빠른 4G 회선 흉내(9Mbps, 지연 150ms), 캐시 끔, 자동 모드 12초.
 **주의: 이 서버에는 그래픽 카드가 없어 SwiftShader(CPU로 그리는 소프트웨어 그래픽)로 그렸다.** 그래서 FPS는 실제 휴대폰보다 훨씬 낮고, 화면을 채우는 픽셀 수에 크게 좌우된다. CPU 느리게(4배→6배)는 페이지 쪽 계산에만 걸려서 FPS가 거의 안 바뀌었다. 절대값보다 **조건끼리의 차이**로 읽어야 한다. 실제 휴대폰 숫자는 Artifact 페이지로 직접 확인이 필요하다.
@@ -67,7 +94,7 @@ CPU 6배 느리게
 
 JS 메모리(힙)는 모든 조건에서 4~6MB로 차이가 없다. 무거운 건 그래픽 메모리(질감)다.
 
-화질 비교: `results/compare_all.jpg`(전체 화면), `results/compare_zoom.jpg`(가운데 확대). 같은 자리에서 A, B, C, D, 가벼움+펫캠 50%·25%를 찍었다.
+1차 결과 파일 `results/bench1_cpu4.json`, `results/bench1_cpu6.json`. 화질 비교: `results/compare_all.jpg`(전체 화면), `results/compare_zoom.jpg`(가운데 확대). 같은 자리에서 A, B, C, D, 가벼움+펫캠 50%·25%를 찍었다.
 
 읽은 것
 - 2K 원본(A)은 휴대폰에 맞지 않는다. 질감만 그래픽 메모리 약 0.8GB를 차지해 실제 휴대폰에서는 탭이 죽을 가능성이 크고, 4G에서 첫 화면까지 40초 가까이 걸린다

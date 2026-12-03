@@ -5,7 +5,7 @@ OUT = sys.argv[1]
 MODELS = ["Sofa_01","CoffeeTable_01","ClassicConsole_01","ArmChair_01","potted_plant_01",
           "ceramic_vase_01","brass_vase_01","jug_01","ceramic_vase_03",
           # 부엌(2026-12-03 추가)
-          "drawer_cabinet","dining_table","dining_chair_02","wooden_bowl_01","food_apple_01","lemon",
+          "modern_wooden_cabinet","dining_table","dining_chair_02","wooden_bowl_01","food_apple_01","lemon",
           "croissant","metal_jug","alarm_clock_01","carved_wooden_plate"]
 TEX = ["wood_floor","beige_wall_001","floor_tiles_06"]
 HDRI = "lythwood_room"

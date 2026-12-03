@@ -1,0 +1,101 @@
+[
+ {
+  "q": "D",
+  "cpu": 4,
+  "firstFrameS": 9.6,
+  "downloadMB": 7.6,
+  "requests": 107,
+  "avgFps": 41.5,
+  "low1Fps": 20,
+  "minFps": 15,
+  "frames": 1248,
+  "jsHeapMB": 6,
+  "knocked": 5,
+  "roomFrames": {
+   "LIVING ROOM": 750,
+   "KITCHEN": 498
+  },
+  "roomSwitches": 2,
+  "worstAtSwitchMs": 50,
+  "medianFrameMs": 17,
+  "texGpuMB": 91,
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "q": "C",
+  "cpu": 4,
+  "firstFrameS": 9.2,
+  "downloadMB": 7.6,
+  "requests": 107,
+  "avgFps": 12.2,
+  "low1Fps": 5.5,
+  "minFps": 4.6,
+  "frames": 367,
+  "jsHeapMB": 4,
+  "knocked": 4,
+  "roomFrames": {
+   "LIVING ROOM": 209,
+   "KITCHEN": 158
+  },
+  "roomSwitches": 2,
+  "worstAtSwitchMs": 133,
+  "medianFrameMs": 83,
+  "texGpuMB": 91,
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "q": "B",
+  "cpu": 4,
+  "firstFrameS": 92.2,
+  "downloadMB": 96.5,
+  "requests": 116,
+  "avgFps": 9.5,
+  "low1Fps": 1.5,
+  "minFps": 0.7,
+  "frames": 298,
+  "jsHeapMB": 5,
+  "knocked": 4,
+  "roomFrames": {
+   "LIVING ROOM": 164,
+   "KITCHEN": 134
+  },
+  "roomSwitches": 1,
+  "worstAtSwitchMs": 550,
+  "medianFrameMs": 83,
+  "texGpuMB": 1555,
+  "canvas": [
+   390,
+   844
+  ]
+ },
+ {
+  "q": "A",
+  "cpu": 4,
+  "firstFrameS": 92.1,
+  "downloadMB": 96.5,
+  "requests": 116,
+  "avgFps": 1.8,
+  "low1Fps": 0.7,
+  "minFps": 0.7,
+  "frames": 57,
+  "jsHeapMB": 5,
+  "knocked": 1,
+  "roomFrames": {
+   "LIVING ROOM": 57
+  },
+  "roomSwitches": 0,
+  "worstAtSwitchMs": null,
+  "medianFrameMs": 517,
+  "texGpuMB": 1555,
+  "canvas": [
+   780,
+   1688
+  ]
+ }
+]

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Catcam Bench</title>
+<title>catrun</title>
 <style>
   :root { --fg:#f2f2f2; --bg:#000; --rec:#ff2a2a; --ui:#ffffffcc; --uibg:#00000080; }
   html,body { margin:0; height:100%; background:var(--bg); color:var(--fg); overflow:hidden;
@@ -15,18 +15,20 @@
     text-shadow: 0 0 2px #000, 1px 1px 0 #000; }
   #rec { top:14px; left:16px; } #rec b { color:var(--rec); }
   #clock { top:14px; right:16px; text-align:right; }
-  #cam { bottom:96px; left:16px; }
+  #cam { top:38px; left:16px; }
   #hud { position:fixed; left:12px; right:12px; bottom:12px; display:flex; gap:8px; align-items:flex-end;
     justify-content:space-between; pointer-events:none; }
-  #fps { background:var(--uibg); color:#7CFC9A; font-size:13px; line-height:1.35; padding:6px 8px; border-radius:6px;
+  #fps { background:var(--uibg); color:#7CFC9A; font-size:11px; line-height:1.35; padding:6px 8px; border-radius:6px;
     white-space:pre; }
   #modes { display:flex; gap:6px; pointer-events:auto; }
-  #modes a { display:block; min-width:40px; padding:10px 0; text-align:center; border-radius:6px; font-size:15px;
+  #modes a { display:block; min-width:36px; padding:10px 0; text-align:center; border-radius:6px; font-size:15px;
     background:var(--uibg); color:var(--ui); text-decoration:none; border:1px solid #ffffff40; }
   #modes a.on { background:#ffffffe0; color:#000; }
   #load { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; font-size:14px;
     color:#aaa; background:#000; }
-  #help { position:fixed; top:44px; left:16px; font-size:12px; color:#ffffffa0; text-shadow:0 0 2px #000; }
+  #help { position:fixed; top:64px; left:16px; font-size:12px; line-height:1.5; color:#ffffffb0; text-shadow:0 0 2px #000;
+    pointer-events:none; transition:opacity 1s; }
+  #half { position:fixed; left:0; right:0; top:50%; border-top:1px dashed #ffffff30; pointer-events:none; transition:opacity 1s; }
 </style>
 </head>
 <body>
@@ -36,7 +38,8 @@
   <div class="t" id="clock"></div>
   <div class="t" id="cam">CAM 01 · LIVING ROOM</div>
 </div>
-<div id="help">끌기: 둘러보기 · 탭: 앞발</div>
+<div id="half"></div>
+<div id="help">탭: 거기로 가기 (물건 = 툭 치기, 가구 = 뛰어오르기)<br>아래쪽 끌기: 직접 걷기 · 위쪽 끌기: 둘러보기</div>
 <div id="hud">
   <div id="fps">FPS --</div>
   <div id="modes">
@@ -51,11 +54,11 @@
 'use strict';
 // ── 조건 ──────────────────────────────────────────────────────────────
 // A: 실사 재료 그대로(2K 질감, HDRI 조명, 그림자, 화분 포함, 기기 해상도)
-// B: A + 펫캠 후처리(렌더 해상도 50%, 노이즈·색 빠짐·비네트)
-// C: 가벼운 설정(512 질감, HDRI 없음, 그림자 끔, 화분 뺌, 해상도 1배, 안티에일리어싱 끔)
+// B: A + 펫캠 후처리(렌더 해상도 50%)
+// C: 가벼운 설정(512 질감, HDRI 없음, 그림자 끔, 화분 뺌, 해상도 1배)
 // D: C + 펫캠 후처리(렌더 해상도 35%)
 const P = new URLSearchParams(location.search);
-const Q = (P.get('q') || 'A').toUpperCase();
+const Q = (P.get('q') || 'D').toUpperCase();
 const CFG = {
   A: { tex:'2k',  hdri:true,  shadows:true,  plant:true,  dpr:2, aa:true,  post:false, scale:1 },
   B: { tex:'2k',  hdri:true,  shadows:true,  plant:true,  dpr:1, aa:false, post:true,  scale:0.5 },
@@ -64,14 +67,15 @@ const CFG = {
 }[Q] || null;
 if (P.get('scale')) CFG.scale = +P.get('scale');
 const AUTO = P.get('auto') === '1';
+const MODEL_EXT = window.MODEL_EXT || '.gltf';   // claude.ai 페이지 사본은 '.gltf.json'
 document.querySelectorAll('#modes a').forEach(a => {
   if (a.dataset.q === Q) a.classList.add('on');
   if (AUTO) a.href += '&auto=1';
 });
 if (CFG.post) document.getElementById('osd').style.display = 'block';
+setTimeout(() => { document.getElementById('help').style.opacity = 0; document.getElementById('half').style.opacity = 0; }, 9000);
 
-const T0 = performance.now();
-const stats = window.__stats = { q:Q, cfg:CFG, loadMs:null, firstFrameMs:null, frames:[], texBytes:0 };
+const stats = window.__stats = { q:Q, cfg:CFG, loadMs:null, firstFrameMs:null, frames:[], texBytes:0, knocked:0, rooms:{} };
 
 // ── 렌더러 ─────────────────────────────────────────────────────────────
 const renderer = new THREE.WebGLRenderer({ antialias: CFG.aa, powerPreference:'high-performance' });
@@ -79,7 +83,6 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CFG.dpr));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
 renderer.physicallyCorrectLights = true;
 renderer.info.autoReset = false;
 renderer.shadowMap.enabled = CFG.shadows;
@@ -98,67 +101,77 @@ manager.onProgress = (u, n, total) => { loadEl.textContent = 'LOADING ' + Math.r
 const gltfL = new THREE.GLTFLoader(manager);
 const texL = new THREE.TextureLoader(manager);
 const base = 'assets/' + CFG.tex + '/';
-const sfx = CFG.tex === '2k' ? '' : '';
-
 function loadModel(name) {
-  return new Promise((res, rej) => gltfL.load(base + 'models/' + name + '/' + name + '.gltf', g => res(g.scene), undefined, rej));
+  return new Promise((res, rej) => gltfL.load(base + 'models/' + name + '/' + name + MODEL_EXT, g => res(g.scene), undefined, rej));
 }
-function loadTexSet(name, rep) {
+function loadTexSet(name) {
   const mk = (s, srgb) => {
     const t = texL.load(base + 'tex/' + name + '_' + s + '.jpg');
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]);
-    t.anisotropy = CFG.tex === '2k' ? 4 : 1;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = CFG.tex === '2k' ? 4 : 1;
     if (srgb) t.encoding = THREE.sRGBEncoding;
     return t;
   };
   const arm = mk('arm');
   return new THREE.MeshStandardMaterial({ map: mk('diff', true), normalMap: mk('nor'), roughnessMap: arm, metalnessMap: arm, metalness: 1 });
 }
+// 질감을 여러 크기 면에 나눠 쓰되 그림은 한 장만 올리려고 UV를 늘린다
+function uvScale(geo, sx, sy) { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * sx, uv.getY(i) * sy); return geo; }
 
-// ── 방 ────────────────────────────────────────────────────────────────
-const W = 4.6, D = 4.6, H = 2.6;
-function buildRoom() {
-  const floorM = loadTexSet('wood_floor', [3, 3]);
-  const wallM = loadTexSet('beige_wall_001', [2.5, 1.4]);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorM);
-  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: 0xeeeae2, roughness: 0.9 }));
-  ceil.rotation.x = Math.PI / 2; ceil.position.y = H; scene.add(ceil);
-  const walls = [[0, -D / 2, 0], [0, D / 2, Math.PI], [-W / 2, 0, Math.PI / 2], [W / 2, 0, -Math.PI / 2]];
-  for (const [x, z, ry] of walls) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), wallM);
-    m.position.set(x, H / 2, z); m.rotation.y = ry; m.receiveShadow = true; scene.add(m);
+// ── 집: 거실 + 부엌 ────────────────────────────────────────────────────
+// 거실 x -2.3~2.3, 부엌 x 2.3~6.1, z -2.3~2.3. 사이 벽 x=2.3의 z 1.0~1.9가 문
+const H = 2.6, ZN = -2.3, ZS = 2.3, XL = -2.3, XM = 2.3, XR = 6.1, DOOR = [1.0, 1.9], DOOR_H = 2.05;
+const ROOMS = [
+  { name:'LIVING ROOM', cam:'CAM 01', x0:XL, x1:XM, floor:'wood_floor', tile:1.6 },
+  { name:'KITCHEN',     cam:'CAM 02', x0:XM, x1:XR, floor:'floor_tiles_06', tile:1.2 },
+];
+function buildHouse() {
+  const wallM = loadTexSet('beige_wall_001');
+  const ceilM = new THREE.MeshStandardMaterial({ color: 0xeeeae2, roughness: 0.9 });
+  for (const r of ROOMS) {
+    const w = r.x1 - r.x0, d = ZS - ZN, cx = (r.x0 + r.x1) / 2;
+    const f = new THREE.Mesh(uvScale(new THREE.PlaneGeometry(w, d), w / r.tile, d / r.tile), loadTexSet(r.floor));
+    f.rotation.x = -Math.PI / 2; f.position.set(cx, 0, 0); f.receiveShadow = true; f.userData.tag = { kind:'floor' };
+    scene.add(f);
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(w, d), ceilM); c.rotation.x = Math.PI / 2; c.position.set(cx, H, 0); scene.add(c);
   }
-  // 창문(오른쪽 벽의 밝은 면)
-  const win = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.3), new THREE.MeshBasicMaterial({ color: 0xfff6e6 }));
-  win.position.set(W / 2 - 0.01, 1.45, -0.6); win.rotation.y = -Math.PI / 2; scene.add(win);
-  // 걸레받이
+  const T = 0.08;
+  const wall = (x0, z0, x1, z1, y0 = 0, y1 = H) => { // 두께 있는 벽 조각
+    const len = Math.hypot(x1 - x0, z1 - z0), h = y1 - y0;
+    const m = new THREE.Mesh(uvScale(new THREE.BoxGeometry(len, h, T), len / 1.8, h / 1.8), wallM);
+    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+    m.receiveShadow = true; m.userData.tag = { kind:'wall' }; scene.add(m);
+  };
+  wall(XL - T / 2, ZN - T / 2, XR + T / 2, ZN - T / 2);   // 뒤
+  wall(XL - T / 2, ZS + T / 2, XR + T / 2, ZS + T / 2);   // 앞
+  wall(XL - T / 2, ZN, XL - T / 2, ZS);                   // 거실 왼쪽
+  wall(XR + T / 2, ZN, XR + T / 2, ZS);                   // 부엌 오른쪽
+  wall(XM, ZN, XM, DOOR[0]); wall(XM, DOOR[1], XM, ZS); wall(XM, DOOR[0], XM, DOOR[1], DOOR_H, H); // 사이 벽과 문
+  const winM = new THREE.MeshBasicMaterial({ color: 0xfff6e6 });
+  const w1 = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.2), winM); w1.position.set(XL + 0.01, 1.45, 0.9); w1.rotation.y = Math.PI / 2; scene.add(w1);
+  const w2 = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.0), winM); w2.position.set(XR - 0.01, 1.5, -0.6); w2.rotation.y = -Math.PI / 2; scene.add(w2);
   const skM = new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.6 });
-  for (const [x, z, ry] of walls) {
-    const s = new THREE.Mesh(new THREE.BoxGeometry(W, 0.09, 0.015), skM);
-    s.position.set(x, 0.045, z); s.rotation.y = ry; s.translateZ(0.008); scene.add(s);
+  for (const [x, z, len, ry] of [[(XL + XR) / 2, ZN + 0.01, XR - XL, 0], [(XL + XR) / 2, ZS - 0.01, XR - XL, 0], [XL + 0.01, 0, ZS - ZN, Math.PI / 2], [XR - 0.01, 0, ZS - ZN, Math.PI / 2]]) {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(len, 0.09, 0.02), skM); s.position.set(x, 0.045, z); s.rotation.y = ry; scene.add(s);
   }
 }
 
 // ── 조명 ──────────────────────────────────────────────────────────────
 function buildLights() {
   const sun = new THREE.DirectionalLight(0xfff1dc, CFG.hdri ? 2.2 : 2.8);
-  sun.position.set(3.5, 3.2, -0.3); sun.target.position.set(-0.3, 0, -0.4);
+  sun.position.set(-3.5, 3.4, 1.6); sun.target.position.set(1.9, 0, 0);
   scene.add(sun, sun.target);
   if (CFG.shadows) {
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-    const c = sun.shadow.camera; c.left = -3; c.right = 3; c.top = 3; c.bottom = -3; c.near = 0.5; c.far = 9;
+    const c = sun.shadow.camera; c.left = -5; c.right = 5; c.top = 4; c.bottom = -4; c.near = 0.5; c.far = 14;
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   }
   if (CFG.hdri) {
     return new Promise(res => new THREE.RGBELoader(manager).setDataType(THREE.UnsignedByteType)
       .load('assets/hdri/lythwood_room_1k.hdr', t => {
         const pm = new THREE.PMREMGenerator(renderer);
-        scene.environment = pm.fromEquirectangular(t).texture;
-        t.dispose(); pm.dispose(); res();
+        scene.environment = pm.fromEquirectangular(t).texture; t.dispose(); pm.dispose(); res();
       }));
   }
-  // HDRI 대신 코드로 만든 간단한 방 반사(내려받기 0, 처음 한 번만 계산)
   const pm = new THREE.PMREMGenerator(renderer);
   renderer.physicallyCorrectLights = false; // RoomEnvironment는 예전 빛 단위에 맞춰져 있다
   scene.environment = pm.fromScene(new THREE.RoomEnvironment(), 0.04).texture; pm.dispose();
@@ -168,44 +181,77 @@ function buildLights() {
 }
 
 // ── 가구와 물건 ────────────────────────────────────────────────────────
-const supports = []; // {minX,maxX,minZ,maxZ,top}
+const supports = [];   // 올라설 수 있는 면 {minX,maxX,minZ,maxZ,top,name,ob}
+const obstacles = [];  // 바닥에서 막는 가구 {minX,maxX,minZ,maxZ,top}
 const props = [];
-function place(obj, x, z, ry = 0, y = 0) {
-  obj.position.set(x, y, z); obj.rotation.y = ry;
+// 가구를 (x,z)에 bbox 가운데가 오도록 놓는다. wall: 'N'|'S'|'W'|'E' 이면 그 벽에 붙인다
+function put(obj, x, z, ry = 0, wall = null) {
+  obj.rotation.y = ry; obj.position.set(0, 0, 0); scene.add(obj); obj.updateMatrixWorld(true);
+  let b = new THREE.Box3().setFromObject(obj);
+  obj.position.set(x - (b.min.x + b.max.x) / 2, -b.min.y, z - (b.min.z + b.max.z) / 2);
+  obj.updateMatrixWorld(true); b = new THREE.Box3().setFromObject(obj);
+  const g = 0.03;
+  if (wall === 'N') obj.position.z += ZN + g - b.min.z;
+  if (wall === 'S') obj.position.z += ZS - g - b.max.z;
+  if (wall === 'W') obj.position.x += XL + g - b.min.x;
+  if (wall === 'E') obj.position.x += XR - g - b.max.x;
   obj.traverse(o => { if (o.isMesh) { o.castShadow = CFG.shadows; o.receiveShadow = CFG.shadows; } });
-  scene.add(obj); obj.updateMatrixWorld(true);
+  obj.updateMatrixWorld(true);
   return new THREE.Box3().setFromObject(obj);
 }
-function addSupport(box, inset = 0.03) {
-  const s = { minX: box.min.x + inset, maxX: box.max.x - inset, minZ: box.min.z + inset, maxZ: box.max.z - inset, top: box.max.y };
-  supports.push(s); return s;
+function furniture(obj, box, name, opt = {}) {
+  const ob = { name, minX: box.min.x, maxX: box.max.x, minZ: box.min.z, maxZ: box.max.z, top: box.max.y };
+  obstacles.push(ob);
+  let sup = null;
+  if (opt.support) {
+    const s = opt.support, i = 0.03;
+    sup = { name, minX: box.min.x + i, maxX: box.max.x - i, minZ: box.min.z + i, maxZ: box.max.z - i, top: box.max.y, ob };
+    if (s.top) sup.top = box.min.y + (box.max.y - box.min.y) * s.top;          // 소파처럼 앉는 면이 더 낮은 것
+    if (s.front) sup.minZ = box.max.z - (box.max.z - box.min.z) * s.front;     // 앞쪽 일부만
+    supports.push(sup);
+  }
+  obj.traverse(o => { o.userData.tag = sup ? { kind:'support', s: sup } : { kind:'furn', ob }; });
+  return sup;
 }
-function addProp(obj, x, z, sup) {
+function addProp(obj, sup, u, v) {
   const wrap = new THREE.Group(); wrap.add(obj);
   const b0 = new THREE.Box3().setFromObject(obj);
-  obj.position.y -= b0.min.y; // 바닥을 0에
-  const box = place(wrap, x, z, Math.random() * 6, sup.top);
-  const size = box.getSize(new THREE.Vector3());
-  props.push({ obj: wrap, home: new THREE.Vector3(x, sup.top, z), vel: new THREE.Vector3(), spin: new THREE.Vector3(),
-    r: Math.max(size.x, size.z) / 2, h: size.y, state: 'rest', tilt: 0 });
+  obj.position.set(-(b0.min.x + b0.max.x) / 2, -b0.min.y, -(b0.min.z + b0.max.z) / 2);
+  const x = sup.minX + (sup.maxX - sup.minX) * u, z = sup.minZ + (sup.maxZ - sup.minZ) * v;
+  wrap.position.set(x, sup.top, z); wrap.rotation.y = Math.random() * 6;
+  wrap.traverse(o => { if (o.isMesh) { o.castShadow = CFG.shadows; o.receiveShadow = CFG.shadows; } });
+  scene.add(wrap); wrap.updateMatrixWorld(true);
+  const size = new THREE.Box3().setFromObject(wrap).getSize(new THREE.Vector3());
+  const p = { obj: wrap, home: wrap.position.clone(), surf: sup, homeSurf: sup, vel: new THREE.Vector3(), spin: new THREE.Vector3(),
+    r: Math.max(size.x, size.z) / 2, h: size.y, state: 'rest', tilt: 0 };
+  wrap.traverse(o => { o.userData.tag = { kind:'prop', p }; });
+  props.push(p);
 }
 
 async function buildFurniture() {
-  const names = ['Sofa_01', 'CoffeeTable_01', 'ClassicConsole_01', 'ArmChair_01', 'ceramic_vase_01', 'jug_01', 'brass_vase_01', 'ceramic_vase_03'];
+  const names = ['Sofa_01', 'CoffeeTable_01', 'ClassicConsole_01', 'ArmChair_01', 'ceramic_vase_01', 'jug_01', 'brass_vase_01', 'ceramic_vase_03',
+    'modern_wooden_cabinet', 'dining_table', 'dining_chair_02', 'wooden_bowl_01', 'food_apple_01', 'lemon', 'croissant', 'metal_jug', 'alarm_clock_01', 'carved_wooden_plate'];
   if (CFG.plant) names.push('potted_plant_01');
   const m = Object.fromEntries(await Promise.all(names.map(async n => [n, await loadModel(n)])));
-  place(m.Sofa_01, 0, -D / 2 + 0.5, 0);
-  const tb = place(m.CoffeeTable_01, 0, -0.55, 0);
-  const cb = place(m.ClassicConsole_01, -W / 2 + 0.25, -0.4, Math.PI / 2);
-  place(m.ArmChair_01, 1.45, 0.2, -Math.PI / 2 - 0.35);
-  if (m.potted_plant_01) place(m.potted_plant_01, 1.7, -1.75, 0.4);
-  const table = addSupport(tb), console_ = addSupport(cb);
-  const cx = (table.minX + table.maxX) / 2, cz = (table.minZ + table.maxZ) / 2;
-  addProp(m.ceramic_vase_01, cx - 0.22, cz - 0.08, table);
-  addProp(m.jug_01, cx + 0.05, cz + 0.04, table);
-  addProp(m.brass_vase_01, cx + 0.28, cz - 0.1, table);
-  addProp(m.ceramic_vase_03, (console_.minX + console_.maxX) / 2, (console_.minZ + console_.maxZ) / 2 + 0.25, console_);
-  stats.table = table;
+  // 거실
+  furniture(m.Sofa_01, put(m.Sofa_01, -0.2, 0, 0, 'N'), 'sofa', { support: { top: 0.5, front: 0.55 } });
+  const table = furniture(m.CoffeeTable_01, put(m.CoffeeTable_01, -0.2, -0.45), 'table', { support: {} });
+  const cons = furniture(m.ClassicConsole_01, put(m.ClassicConsole_01, 0, -0.6, Math.PI / 2, 'W'), 'console', { support: {} });
+  furniture(m.ArmChair_01, put(m.ArmChair_01, 1.5, -0.3, -Math.PI / 2 - 0.35), 'armchair');
+  if (m.potted_plant_01) furniture(m.potted_plant_01, put(m.potted_plant_01, 1.75, -1.8, 0.4), 'plant');
+  // 부엌
+  const cab = furniture(m.modern_wooden_cabinet, put(m.modern_wooden_cabinet, 4.2, 0, 0, 'N'), 'cabinet', { support: {} });
+  const dt = furniture(m.dining_table, put(m.dining_table, 4.3, 0.75), 'dining', { support: {} });
+  const ch2 = m.dining_chair_02.clone();
+  furniture(m.dining_chair_02, put(m.dining_chair_02, 4.3, 1.6, Math.PI), 'chair');
+  furniture(ch2, put(ch2, 4.3, -0.1, 0), 'chair');
+  // 물건 11개
+  addProp(m.ceramic_vase_01, table, 0.22, 0.4); addProp(m.jug_01, table, 0.52, 0.55); addProp(m.brass_vase_01, table, 0.8, 0.4);
+  addProp(m.ceramic_vase_03, cons, 0.5, 0.25); addProp(m.alarm_clock_01, cons, 0.5, 0.7);
+  addProp(m.wooden_bowl_01, cab, 0.25, 0.55); addProp(m.metal_jug, cab, 0.72, 0.5);
+  addProp(m.carved_wooden_plate, dt, 0.3, 0.5); addProp(m.croissant, dt, 0.32, 0.45);
+  addProp(m.food_apple_01, dt, 0.62, 0.4); addProp(m.lemon, dt, 0.72, 0.62);
+  stats.supports = supports.map(s => ({ name: s.name, top: +s.top.toFixed(2), w: +(s.maxX - s.minX).toFixed(2), d: +(s.maxZ - s.minZ).toFixed(2) }));
 }
 
 // ── 고양이 앞발 ────────────────────────────────────────────────────────
@@ -213,10 +259,10 @@ function furTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const g = c.getContext('2d'); g.fillStyle = '#b9824a'; g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 5000; i++) {
-    const v = Math.random(); g.strokeStyle = v < 0.5 ? 'rgba(120,70,30,0.35)' : 'rgba(240,200,150,0.35)';
+    g.strokeStyle = Math.random() < 0.5 ? 'rgba(120,70,30,0.35)' : 'rgba(240,200,150,0.35)';
     const x = Math.random() * 256, y = Math.random() * 256; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - 0.5) * 3, y + 4 + Math.random() * 6); g.stroke();
   }
-  for (let y = 0; y < 256; y += 42) { g.fillStyle = 'rgba(110,60,25,0.35)'; g.fillRect(0, y, 256, 14); } // 줄무늬
+  for (let y = 0; y < 256; y += 42) { g.fillStyle = 'rgba(110,60,25,0.35)'; g.fillRect(0, y, 256, 14); }
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 const paws = [];
@@ -225,8 +271,7 @@ function buildPaws() {
   const bean = new THREE.MeshStandardMaterial({ color: 0xc98a86, roughness: 0.6 });
   for (const side of [-1, 1]) {
     const g = new THREE.Group();
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.3, 12), fur);
-    arm.rotation.x = -Math.PI / 2; arm.position.z = 0.11; g.add(arm);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.3, 12), fur); arm.rotation.x = -Math.PI / 2; arm.position.z = 0.11; g.add(arm);
     const paw = new THREE.Mesh(new THREE.SphereGeometry(0.046, 16, 12), fur); paw.scale.set(1, 0.62, 1.1); g.add(paw);
     for (let i = 0; i < 4; i++) {
       const toe = new THREE.Mesh(new THREE.SphereGeometry(0.019, 10, 8), fur);
@@ -238,55 +283,214 @@ function buildPaws() {
   }
 }
 
-// ── 시점과 입력 ────────────────────────────────────────────────────────
-let yaw = 0, pitch = -0.42;
-const eye = new THREE.Vector3();
-function placeCamera() {
-  const t = stats.table;
-  eye.set((t.minX + t.maxX) / 2, t.top + 0.38, t.maxZ + 0.45); // 탁자 앞쪽 가장자리에 앉은 고양이 눈높이
-  camera.position.copy(eye);
+// ── 고양이 몸(위치·이동) ───────────────────────────────────────────────
+const CAT_R = 0.14, EYE = 0.24, SPEED = 0.95, REACH = 0.32;
+const cat = { x: 0.9, z: 1.5, y: 0, surf: null, heading: Math.PI * 0.85, pitch: -0.12, jump: null, bob: 0, moving: 0 };
+const roomOf = x => (x < XM ? 0 : 1);
+function inRooms(x, z) { // 벽 안쪽인가(문 포함)
+  const r = CAT_R;
+  if (z < ZN + r || z > ZS - r) return false;
+  if (x > XL + r && x < XM - r) return true;
+  if (x > XM + r && x < XR - r) return true;
+  return z > DOOR[0] + r && z < DOOR[1] - r && x > XL && x < XR;
 }
-function applyView() { camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
-let drag = null, moved = 0;
-addEventListener('pointerdown', e => { if (e.target.closest('#modes')) return; drag = { x: e.clientX, y: e.clientY }; moved = 0; });
-addEventListener('pointermove', e => {
-  if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy);
-  yaw -= dx * 0.005; pitch = Math.max(-1.2, Math.min(0.6, pitch - dy * 0.005)); drag = { x: e.clientX, y: e.clientY };
-});
-addEventListener('pointerup', e => { if (drag && moved < 8) swipe(e.clientX, e.clientY); drag = null; });
-
-const ray = new THREE.Raycaster();
-function swipe(sx, sy) {
-  const ndc = new THREE.Vector2(sx / innerWidth * 2 - 1, -(sy / innerHeight) * 2 + 1);
-  ray.setFromCamera(ndc, camera);
-  const paw = ndc.x < 0 ? paws[0] : paws[1];
-  if (paw.userData.t < 1) return;
-  paw.userData.t = 0;
-  // 화면에서 가리킨 곳 근처의 물건을 찾는다
-  let best = null, bd = 0.2;
-  for (const p of props) {
-    if (p.state !== 'rest') continue;
-    const c = p.obj.position.clone(); c.y += p.h * 0.5;
-    const d = ray.ray.distanceToPoint(c);
-    if (d < bd + p.r && c.distanceTo(camera.position) < 1.35) { bd = d; best = p; }
+function freeOnFloor(x, z) {
+  if (!inRooms(x, z)) return false;
+  for (const o of obstacles) if (x > o.minX - CAT_R && x < o.maxX + CAT_R && z > o.minZ - CAT_R && z < o.maxZ + CAT_R) return false;
+  return true;
+}
+function inSurf(s, x, z, m = 0.04) { return x > s.minX + m && x < s.maxX - m && z > s.minZ + m && z < s.maxZ - m; }
+function canStand(x, z) { return cat.surf ? inSurf(cat.surf, x, z) : freeOnFloor(x, z); }
+function clampSurf(s, x, z, m = 0.08) { return { x: Math.min(s.maxX - m, Math.max(s.minX + m, x)), z: Math.min(s.maxZ - m, Math.max(s.minZ + m, z)) }; }
+// 한 걸음: 막히면 x·z 따로 미끄러진다. 움직인 거리를 돌려준다
+function stepCat(dx, dz) {
+  const x0 = cat.x, z0 = cat.z;
+  if (canStand(cat.x + dx, cat.z + dz)) { cat.x += dx; cat.z += dz; }
+  else if (canStand(cat.x + dx, cat.z)) cat.x += dx;
+  else if (canStand(cat.x, cat.z + dz)) cat.z += dz;
+  return Math.hypot(cat.x - x0, cat.z - z0);
+}
+function startJump(to, toSurf) { // to = {x,z}, 높이는 도착 면
+  const ty = toSurf ? toSurf.top : 0;
+  cat.jump = { fx: cat.x, fz: cat.z, fy: cat.y, tx: to.x, tz: to.z, ty, surf: toSurf, t: 0, dur: 0.4 + Math.abs(ty - cat.y) * 0.3 };
+  cat.surf = null;
+}
+function stepJump(dt) {
+  const j = cat.jump; j.t = Math.min(1, j.t + dt / j.dur);
+  const k = j.t, peak = Math.max(j.fy, j.ty) + 0.2;
+  cat.x = j.fx + (j.tx - j.fx) * k; cat.z = j.fz + (j.tz - j.fz) * k;
+  // 두 점을 지나는 포물선: 시작 높이 → 꼭대기 → 도착 높이
+  const a = (1 - k) * j.fy + k * j.ty; cat.y = a + 4 * k * (1 - k) * (peak - Math.max(j.fy, j.ty) + Math.abs(j.ty - j.fy) * 0.5);
+  cat.moving = 0.5;
+  if (j.t >= 1) { cat.y = j.ty; cat.surf = j.surf; cat.jump = null; }
+}
+// 바닥에서 가구로 오를 때 설 자리(가구 밖)
+function nearestOutside(ob, fromX, fromZ, toward) {
+  const px = Math.min(ob.maxX, Math.max(ob.minX, toward.x)), pz = Math.min(ob.maxZ, Math.max(ob.minZ, toward.z));
+  const m = CAT_R + 0.06, cands = [];
+  for (const f of [0.5, 0.25, 0.75, 0.1, 0.9]) {
+    const ax = ob.minX + (ob.maxX - ob.minX) * f, az = ob.minZ + (ob.maxZ - ob.minZ) * f;
+    cands.push({ x: ob.minX - m, z: az }, { x: ob.maxX + m, z: az }, { x: ax, z: ob.minZ - m }, { x: ax, z: ob.maxZ + m });
   }
-  paw.userData.target = best;
-}
-function autoSwipe() { // 측정용: 남은 물건을 차례로 친다
-  const p = props.find(p => p.state === 'rest' && p.obj.position.distanceTo(camera.position) < 1.35);
-  if (!p) return;
-  const v = p.obj.position.clone(); v.y += p.h * 0.5; v.project(camera);
-  swipe((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight);
+  cands.unshift({ x: ob.minX - m, z: pz }, { x: ob.maxX + m, z: pz }, { x: px, z: ob.minZ - m }, { x: px, z: ob.maxZ + m });
+  const ok = cands.filter(c => freeOnFloor(c.x, c.z));
+  ok.sort((a, b) => (Math.hypot(a.x - fromX, a.z - fromZ) + Math.hypot(a.x - toward.x, a.z - toward.z)) - (Math.hypot(b.x - fromX, b.z - fromZ) + Math.hypot(b.x - toward.x, b.z - toward.z)));
+  return ok[0] || null;
 }
 
-// ── 간단한 물리 ────────────────────────────────────────────────────────
-const G = 9.8, fwd = new THREE.Vector3();
+// ── 할 일 줄(탭 이동) ──────────────────────────────────────────────────
+let tasks = [], cur = null;
+function setPlan(list) { tasks = list; cur = null; }
+function walkTask(pt, stop = 0.06) { return { type: 'walk', pt, stop }; }
+function routeTo(x) { // 다른 방이면 문을 거쳐 간다
+  if (roomOf(cat.x) === roomOf(x)) return [];
+  const zc = (DOOR[0] + DOOR[1]) / 2, a = roomOf(cat.x) === 0 ? -1 : 1;
+  return [walkTask({ x: XM + a * 0.45, z: zc }, 0.12), walkTask({ x: XM - a * 0.45, z: zc }, 0.12)];
+}
+function planFloor(pt) {
+  const L = [];
+  if (cat.surf) L.push({ type: 'down', toward: pt });
+  L.push({ type: 'route', pt }, walkTask(pt));
+  setPlan(L);
+}
+function planSurface(s, pt) {
+  const L = [];
+  if (cat.surf !== s) {
+    if (cat.surf) L.push({ type: 'down', toward: pt });
+    L.push({ type: 'route', pt }, { type: 'approach', s, pt }, { type: 'up', s, pt });
+  }
+  L.push({ type: 'walkS', pt });
+  return L;
+}
+function planProp(p) {
+  if (p.state !== 'rest' || !p.surf) return false;
+  const L = planSurface(p.surf, { x: p.obj.position.x, z: p.obj.position.z });
+  L[L.length - 1] = { type: 'near', p };
+  L.push({ type: 'swipe', p });
+  setPlan(L); return true;
+}
+function startTask(t) {
+  t.age = 0; t.best = 1e9; t.stuck = 0;
+  if (t.type === 'route') { tasks.unshift(...routeTo(t.pt.x)); return 'skip'; }
+  if (t.type === 'approach') { const c = nearestOutside(t.s.ob, cat.x, cat.z, t.pt); if (!c) return 'fail'; tasks.unshift(walkTask(c, 0.05)); return 'skip'; }
+  if (t.type === 'up') { // 바로 앞 가장자리 안쪽으로 뛰어오른다
+    if (cat.surf) return 'fail';
+    startJump(clampSurf(t.s, cat.x, cat.z, 0.12), t.s); return 'run';
+  }
+  if (t.type === 'down') {
+    const s = cat.surf; if (!s) return 'skip';
+    const c = nearestOutside(s.ob, cat.x, cat.z, t.toward); if (!c) return 'fail';
+    startJump(c, null); return 'run';
+  }
+  if (t.type === 'walkS') { t.type = 'walk'; t.pt = cat.surf ? clampSurf(cat.surf, t.pt.x, t.pt.z) : t.pt; t.stop = 0.06; }
+  if (t.type === 'near') {
+    const p = t.p, px = p.obj.position.x, pz = p.obj.position.z;
+    const dx = cat.x - px, dz = cat.z - pz, d = Math.hypot(dx, dz) || 1;
+    t.type = 'walk'; t.pt = clampSurf(cat.surf, px + dx / d * REACH, pz + dz / d * REACH); t.stop = 0.06;
+  }
+  return 'run';
+}
+function turnToward(x, z, dt, rate = 5) {
+  const want = Math.atan2(-(x - cat.x), -(z - cat.z));
+  let d = want - cat.heading; d = Math.atan2(Math.sin(d), Math.cos(d));
+  cat.heading += Math.max(-rate * dt, Math.min(rate * dt, d));
+  return Math.abs(d);
+}
+function runTasks(dt) {
+  if (cat.jump) { stepJump(dt); return; }
+  while (!cur && tasks.length) {
+    const t = tasks.shift(), r = startTask(t);
+    if (r === 'run') cur = t; else if (r === 'fail') tasks = [];
+    if (cat.jump) return;
+  }
+  if (!cur) return;
+  const t = cur; t.age += dt;
+  if (t.type === 'up' || t.type === 'down') { cur = null; return; }  // 점프가 끝나면 다음으로
+  if (t.type === 'walk') {
+    const dx = t.pt.x - cat.x, dz = t.pt.z - cat.z, d = Math.hypot(dx, dz);
+    if (d < t.stop) { cur = null; return; }
+    const off = turnToward(t.pt.x, t.pt.z, dt);
+    const sp = SPEED * (off > 1.2 ? 0.25 : 1) * Math.min(1, d / 0.25 + 0.3);
+    let mx = dx / d, mz = dz / d;
+    if (t.detour > 0) { t.detour -= dt; const a = t.side * 1.3, c = Math.cos(a), s = Math.sin(a); [mx, mz] = [mx * c - mz * s, mx * s + mz * c]; }
+    cat.moving = stepCat(mx * sp * dt, mz * sp * dt) / dt;
+    if (d < t.best - 0.02) { t.best = d; t.stuck = 0; } else if ((t.stuck += dt) > 0.6) { t.detour = 0.7; t.side = Math.random() < 0.5 ? -1 : 1; t.stuck = 0; t.tries = (t.tries || 0) + 1; }
+    if (t.tries > 6 || t.age > 15) { cur = null; tasks = []; stats.gaveUp = (stats.gaveUp || 0) + 1; } // 못 가면 포기
+    return;
+  }
+  if (t.type === 'swipe') {
+    const p = t.p, off = turnToward(p.obj.position.x, p.obj.position.z, dt, 6);
+    if (off < 0.12 && !t.done) { t.done = true; swipeProp(p); }
+    if ((t.done && t.age > 0.6) || t.age > 3) cur = null;
+  }
+}
+
+// ── 입력 ──────────────────────────────────────────────────────────────
+let drag = null, lookTouched = 0;
+addEventListener('pointerdown', e => {
+  if (e.target.closest('#modes')) return;
+  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: 0, lower: e.clientY > innerHeight * 0.5 };
+});
+addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy);
+  drag.x = e.clientX; drag.y = e.clientY;
+  if (drag.moved < 10) return;
+  if (drag.lower) { if (tasks.length || cur) setPlan([]); }
+  else { cat.heading -= dx * 0.005; cat.pitch = Math.max(-1.2, Math.min(0.7, cat.pitch - dy * 0.005)); lookTouched = 1.5; }
+});
+addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (drag.moved < 10) tap(e.clientX, e.clientY);
+  drag = null;
+});
+addEventListener('pointercancel', () => { drag = null; });
+function stepDrag(dt) { // 아래쪽 끌기 = 직접 걷기(처음 누른 자리 기준, 조이스틱처럼)
+  if (!drag || !drag.lower || drag.moved < 10 || cat.jump) return;
+  const dx = drag.x - drag.x0, dy = drag.y - drag.y0;
+  const fwd = Math.max(-0.4, Math.min(1, -dy / 110)), turn = Math.max(-1, Math.min(1, dx / 110));
+  cat.heading -= turn * 2.4 * dt;
+  const sp = fwd * SPEED * 1.3, mx = -Math.sin(cat.heading) * sp * dt, mz = -Math.cos(cat.heading) * sp * dt;
+  if (cat.surf && fwd > 0.2 && !inSurf(cat.surf, cat.x + mx * 4, cat.z + mz * 4)) { // 가장자리를 넘으면 뛰어내림
+    const tx = cat.x - Math.sin(cat.heading) * 0.45, tz = cat.z - Math.cos(cat.heading) * 0.45;
+    if (freeOnFloor(tx, tz)) { startJump({ x: tx, z: tz }, null); return; }
+  }
+  cat.moving = stepCat(mx, mz) / dt;
+}
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let pickables = [];
+function tap(sx, sy) {
+  ndc.set(sx / innerWidth * 2 - 1, -(sy / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects(pickables, true);
+  if (!hits.length) return;
+  const h = hits[0], tag = h.object.userData.tag || {};
+  marker(h.point);
+  if (tag.kind === 'prop') { if (!planProp(tag.p)) planFloor({ x: h.point.x, z: h.point.z }); return; }
+  if (tag.kind === 'support') { setPlan(planSurface(tag.s, clampSurf(tag.s, h.point.x, h.point.z))); return; }
+  // 바닥, 벽, 못 올라가는 가구: 그 앞 바닥 자리로
+  let x = h.point.x, z = h.point.z;
+  if (tag.kind !== 'floor') { const back = ray.ray.direction.clone().multiplyScalar(-0.3); x += back.x; z += back.z; }
+  planFloor({ x, z });
+}
+// 탭한 자리 표시(얇은 고리)
+const mk = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.09, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthTest: false }));
+mk.rotation.x = -Math.PI / 2; mk.renderOrder = 9; scene.add(mk);
+function marker(p) { mk.position.set(p.x, p.y + 0.01, p.z); mk.material.opacity = 0.9; }
+
+// ── 앞발 치기와 물건 물리 ──────────────────────────────────────────────
+function swipeProp(p) {
+  const v = p.obj.position.clone(); v.y += p.h * 0.5; v.project(camera);
+  const paw = v.x < 0 ? paws[0] : paws[1];
+  if (paw.userData.t < 1) return;
+  paw.userData.t = 0; paw.userData.target = p;
+}
+const G = 9.8;
 function hit(p, side) {
-  camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
-  const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
-  p.vel.copy(fwd).multiplyScalar(1.1 + Math.random() * 0.4).addScaledVector(right, -side * 0.5);
+  const dx = p.obj.position.x - cat.x, dz = p.obj.position.z - cat.z, d = Math.hypot(dx, dz) || 1;
+  p.vel.set(dx / d, 0, dz / d).multiplyScalar(1.2 + Math.random() * 0.4);
+  p.vel.x += -dz / d * side * 0.3; p.vel.z += dx / d * side * 0.3;
   p.vel.y = 0.4; p.spin.set((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 8);
-  p.state = 'move';
+  p.state = 'move'; p.surf = null; stats.knocked++;
 }
 function supportAt(x, z) { return supports.find(s => x > s.minX && x < s.maxX && z > s.minZ && z < s.maxZ); }
 function stepProps(dt) {
@@ -298,45 +502,61 @@ function stepProps(dt) {
     const ground = s && o.y > s.top - 0.05 ? s.top : 0;
     if (o.y <= ground) {
       o.y = ground;
-      if (ground === 0) { // 바닥에 떨어짐: 튀고 눕는다
+      if (ground === 0) {
         if (Math.abs(p.vel.y) > 0.8) { p.vel.y *= -0.25; p.vel.x *= 0.5; p.vel.z *= 0.5; p.spin.multiplyScalar(0.5); }
         else { p.vel.set(0, 0, 0); p.state = 'floor'; p.landed = performance.now(); }
         p.tilt = Math.PI / 2 - 0.15;
-      } else { // 탁자 위에서 미끄러짐
-        p.vel.y = 0; p.vel.x *= Math.pow(0.02, dt); p.vel.z *= Math.pow(0.02, dt);
-        p.spin.multiplyScalar(0.9);
-        if (p.vel.lengthSq() < 0.002) { p.state = 'rest'; p.spin.set(0, 0, 0); }
+      } else {
+        p.vel.y = 0; p.vel.x *= Math.pow(0.02, dt); p.vel.z *= Math.pow(0.02, dt); p.spin.multiplyScalar(0.9);
+        if (p.vel.lengthSq() < 0.002) { p.state = 'rest'; p.surf = s; p.spin.set(0, 0, 0); }
       }
     } else { p.obj.rotation.x += p.spin.x * dt; p.obj.rotation.z += p.spin.z * dt; }
     p.obj.rotation.y += p.spin.y * dt * 0.3;
-    o.x = Math.max(-W / 2 + p.r, Math.min(W / 2 - p.r, o.x)); o.z = Math.max(-D / 2 + p.r, Math.min(D / 2 - p.r, o.z));
+    // 벽에 부딪히면 튕긴다
+    if (o.z < ZN + p.r || o.z > ZS - p.r) { p.vel.z *= -0.3; o.z = Math.max(ZN + p.r, Math.min(ZS - p.r, o.z)); }
+    const inDoor = o.z > DOOR[0] && o.z < DOOR[1], lo = roomOf(o.x) === 0 ? XL : XM, hi = roomOf(o.x) === 0 ? XM : XR;
+    if (o.x < lo + p.r && !(inDoor && lo === XM)) { p.vel.x *= -0.3; o.x = lo + p.r; }
+    if (o.x > hi - p.r && !(inDoor && hi === XM)) { p.vel.x *= -0.3; o.x = hi - p.r; }
   }
   for (const p of props) if (p.state === 'floor') {
     p.obj.rotation.x += (p.tilt - p.obj.rotation.x) * Math.min(1, dt * 10); p.obj.rotation.z *= 0.9;
-    p.obj.position.y = p.r * 0.9;
+    p.obj.position.y = Math.min(p.r, p.h / 2) * 0.9;
   }
-  // 측정용 자동 모드: 모두 떨어지면 4초 뒤 제자리로
-  if (AUTO && props.every(p => p.state === 'floor') && performance.now() - Math.max(...props.map(p => p.landed)) > 4000) {
-    for (const p of props) { p.obj.position.copy(p.home); p.obj.rotation.set(0, Math.random() * 6, 0); p.state = 'rest'; }
-  }
+}
+function resetProps() {
+  for (const p of props) { p.obj.position.copy(p.home); p.obj.rotation.set(0, Math.random() * 6, 0); p.state = 'rest'; p.surf = p.homeSurf; p.vel.set(0, 0, 0); }
 }
 function stepPaws(dt) {
   for (const g of paws) {
     const u = g.userData;
-    if (u.t >= 1) { g.position.lerp(u.rest, Math.min(1, dt * 8)); continue; }
+    if (u.t >= 1) { // 걸을 때 번갈아 들썩
+      const w = Math.min(1, cat.moving / SPEED), ph = cat.bob * 2 + (u.side > 0 ? Math.PI : 0);
+      g.position.set(u.rest.x, u.rest.y + Math.max(0, Math.sin(ph)) * 0.03 * w, u.rest.z - Math.sin(ph) * 0.03 * w);
+      g.rotation.x = 0; continue;
+    }
     u.t = Math.min(1, u.t + dt * 3.2);
     const k = Math.sin(u.t * Math.PI);
-    g.position.set(u.rest.x - u.side * 0.05 * k, u.rest.y + 0.07 * k, u.rest.z - 0.22 * k);
-    g.rotation.x = -0.5 * k;
+    g.position.set(u.rest.x - u.side * 0.05 * k, u.rest.y + 0.07 * k, u.rest.z - 0.22 * k); g.rotation.x = -0.5 * k;
     if (u.t > 0.45 && u.target) { if (u.target.state === 'rest') hit(u.target, u.side); u.target = null; }
   }
+}
+
+// ── 카메라 ────────────────────────────────────────────────────────────
+function applyView(dt) {
+  if (cat.moving > 0.05) cat.bob += dt * 9 * Math.min(1, cat.moving / SPEED);
+  const b = Math.sin(cat.bob * 2) * 0.008 * Math.min(1, cat.moving / SPEED);
+  camera.position.set(cat.x, cat.y + EYE + b, cat.z);
+  lookTouched -= dt; // 손대지 않으면 시선이 저절로: 바닥에서는 거의 수평, 가구 위에서는 아래
+  if (lookTouched <= 0) { const want = cur && cur.type === 'swipe' ? -0.55 : cat.surf ? -0.38 : -0.08; cat.pitch += (want - cat.pitch) * Math.min(1, dt * 2); }
+  camera.rotation.set(cat.pitch, cat.heading, 0, 'YXZ');
+  mk.material.opacity = Math.max(0, mk.material.opacity - dt * 1.2);
 }
 
 // ── 펫캠 후처리 ────────────────────────────────────────────────────────
 let rt = null, postScene, postCam, postMat;
 function buildPost() {
   rt = new THREE.WebGLRenderTarget(2, 2, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
-  rt.texture.encoding = THREE.sRGBEncoding; // 장면이 화면용 색으로 저장되게
+  rt.texture.encoding = THREE.sRGBEncoding;
   postMat = new THREE.ShaderMaterial({
     uniforms: { tex: { value: rt.texture }, time: { value: 0 }, res: { value: new THREE.Vector2() } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
@@ -345,15 +565,15 @@ function buildPost() {
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time*7.0) * 43758.5453); }
       void main(){
         vec2 c = vUv - 0.5;
-        vec2 uv = 0.5 + c * (1.0 - 0.10 * dot(c,c));            // 광각 렌즈 휘어짐
+        vec2 uv = 0.5 + c * (1.0 - 0.10 * dot(c,c));
         vec3 col = vec3(texture2D(tex, uv + vec2(0.0012,0.)).r, texture2D(tex, uv).g, texture2D(tex, uv - vec2(0.0012,0.)).b);
         float l = dot(col, vec3(0.299,0.587,0.114));
-        col = mix(vec3(l), col, 0.45);                           // 색 빠짐
-        col = (col - 0.5) * 1.12 + 0.5 + vec3(-0.01, 0.015, 0.005); // 대비, 약간 초록 끼
+        col = mix(vec3(l), col, 0.45);
+        col = (col - 0.5) * 1.12 + 0.5 + vec3(-0.01, 0.015, 0.005);
         vec2 px = floor(vUv * res / 2.0);
-        col += (h(px) - 0.5) * 0.13;                             // 노이즈
-        col *= 0.96 + 0.04 * sin(vUv.y * res.y * 1.4);           // 주사선
-        col *= 1.0 - 0.75 * pow(length(c) * 1.25, 2.4);          // 비네트
+        col += (h(px) - 0.5) * 0.13;
+        col *= 0.96 + 0.04 * sin(vUv.y * res.y * 1.4);
+        col *= 1.0 - 0.75 * pow(length(c) * 1.25, 2.4);
         gl_FragColor = vec4(clamp(col, 0., 1.), 1.0);
       }`,
     depthTest: false, depthWrite: false,
@@ -364,71 +584,78 @@ function buildPost() {
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  if (rt) {
-    const w = Math.max(64, Math.round(innerWidth * CFG.scale)), h = Math.max(64, Math.round(innerHeight * CFG.scale));
-    rt.setSize(w, h); postMat.uniforms.res.value.set(innerWidth, innerHeight);
-  }
+  if (rt) { rt.setSize(Math.max(64, Math.round(innerWidth * CFG.scale)), Math.max(64, Math.round(innerHeight * CFG.scale))); postMat.uniforms.res.value.set(innerWidth, innerHeight); }
 }
 addEventListener('resize', resize);
 
 // ── 화면 표시 ──────────────────────────────────────────────────────────
-const fpsEl = document.getElementById('fps'), clockEl = document.getElementById('clock');
+const fpsEl = document.getElementById('fps'), clockEl = document.getElementById('clock'), camEl = document.getElementById('cam');
 let acc = [], lastShow = 0;
-function pad(n) { return String(n).padStart(2, '0'); }
+const pad = n => String(n).padStart(2, '0');
 function hud(now, dt) {
   acc.push(dt);
   if (now - lastShow < 500) return;
-  const avg = acc.length / acc.reduce((a, b) => a + b, 0), worst = 1 / Math.max(...acc);
-  const i = renderer.info;
-  fpsEl.textContent = `${Q}  FPS ${avg.toFixed(0)}  최저 ${worst.toFixed(0)}\n` +
-    `첫 화면 ${(stats.firstFrameMs / 1000).toFixed(1)}s  질감 ${(stats.texBytes / 1048576).toFixed(0)}MB\n` +
-    `그리기 ${i.render.calls}  삼각형 ${(i.render.triangles / 1000).toFixed(0)}k`;
+  const avg = acc.length / acc.reduce((a, b) => a + b, 0), worst = 1 / Math.max(...acc), i = renderer.info;
+  fpsEl.textContent = `${Q}  FPS ${avg.toFixed(0)}  최저 ${worst.toFixed(0)}\n첫 화면 ${(stats.firstFrameMs / 1000).toFixed(1)}s  질감 ${(stats.texBytes / 1048576).toFixed(0)}MB\n그리기 ${i.render.calls}  삼각형 ${(i.render.triangles / 1000).toFixed(0)}k  \n떨어뜨림 ${stats.knocked}`;
   acc = []; lastShow = now;
   const d = new Date();
   clockEl.textContent = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}  ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
   document.querySelector('#rec b').style.visibility = (d.getSeconds() % 2) ? 'visible' : 'hidden';
+  const r = ROOMS[roomOf(cat.x)]; camEl.textContent = `${r.cam} · ${r.name}`;
 }
 function measureTextures() { // 그래픽 메모리에 올라간 질감 크기 어림(밉맵 포함 4/3배)
   const seen = new Set(); let bytes = 0;
   scene.traverse(o => {
     if (!o.material) return;
     for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) {
-      const t = m[k]; if (!t || seen.has(t.uuid) || !t.image) continue; seen.add(t.uuid);
+      const t = m[k]; if (!t || !t.image || seen.has(t.image)) continue; seen.add(t.image);
       bytes += (t.image.width || 0) * (t.image.height || 0) * 4 * 4 / 3;
     }
   });
-  if (scene.environment) bytes += 256 * 256 * 4 * 6 * 2; // PMREM 대략
+  if (scene.environment) bytes += 256 * 256 * 4 * 6 * 2;
   if (CFG.shadows) bytes += 2048 * 2048 * 4;
   return bytes;
 }
 
+// ── 측정용 자동 모드: 물건을 차례로 찾아가 떨어뜨린다(두 방을 오간다) ──
+let autoIdle = 0, autoI = 0;
+const autoOrder = [0, 3, 5, 7, 1, 4, 6, 9, 2, 8, 10];
+function stepAuto(dt) {
+  if (cur || tasks.length || cat.jump) { autoIdle = 0; return; }
+  autoIdle += dt; if (autoIdle < 0.3) return; autoIdle = 0;
+  if (props.every(p => p.state !== 'rest')) { resetProps(); return; }
+  for (let k = 0; k < props.length; k++) {
+    const p = props[autoOrder[autoI++ % autoOrder.length]];
+    if (p.state === 'rest' && planProp(p)) return;
+  }
+}
+
 // ── 시작 ──────────────────────────────────────────────────────────────
-let last = 0, autoT = 0, autoYaw = 0;
+let last = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = last ? now - last : 16; last = now;
-  const dt = Math.min(0.1, raw / 1000 || 0.016); // 움직임은 0.1초로 자르지만 기록은 실제 값
-  if (AUTO) {
-    autoYaw += dt; yaw = Math.sin(autoYaw * 0.5) * 0.7; pitch = -0.42 + Math.sin(autoYaw * 0.37) * 0.12;
-    autoT += dt; if (autoT > 1.3) { autoT = 0; autoSwipe(); }
-  }
-  renderer.info.reset(); applyView(); stepPaws(dt); stepProps(dt);
+  const dt = Math.min(0.1, raw / 1000 || 0.016);
+  cat.moving = 0;
+  if (AUTO) stepAuto(dt);
+  stepDrag(dt); runTasks(dt);
+  renderer.info.reset(); applyView(dt); stepPaws(dt); stepProps(dt);
   if (rt) {
     renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null);
     postMat.uniforms.time.value = now / 1000; renderer.render(postScene, postCam);
   } else renderer.render(scene, camera);
-  if (stats.firstFrameMs === null) {
-    stats.firstFrameMs = performance.now(); loadEl.remove();
-  } else { stats.frames.push(raw); if (stats.frames.length > 4000) stats.frames.shift(); }
+  if (stats.firstFrameMs === null) { stats.firstFrameMs = performance.now(); loadEl.remove(); }
+  else { stats.frames.push(raw); if (stats.frames.length > 6000) stats.frames.shift(); const rn = ROOMS[roomOf(cat.x)].name; stats.rooms[rn] = (stats.rooms[rn] || 0) + 1;
+    if (stats.lastRoom && stats.lastRoom !== rn) (stats.switches = stats.switches || []).push(stats.frames.length); stats.lastRoom = rn; }
   hud(now, raw / 1000);
 }
+window.__cat = cat; window.__props = props;
 (async () => {
-  buildRoom(); buildPaws(); if (CFG.post) buildPost();
+  buildHouse(); buildPaws(); if (CFG.post) buildPost();
   await Promise.all([buildLights(), buildFurniture(), new Promise(r => { manager.onLoad = r; })]);
-  stats.loadMs = performance.now();
-  stats.texBytes = measureTextures();
-  placeCamera(); resize(); applyView();
-  renderer.compile(scene, camera);
+  pickables = scene.children.filter(o => o !== camera && o !== mk);
+  stats.loadMs = performance.now(); stats.texBytes = measureTextures();
+  resize(); applyView(0); renderer.compile(scene, camera);
   requestAnimationFrame(frame);
 })().catch(e => { loadEl.textContent = 'ERROR ' + e; console.error(e); });
 </script>
