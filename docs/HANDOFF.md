@@ -15,7 +15,7 @@
 - `index.html`: 시험 페이지. 거실 + 부엌(사이 문), 물건 11개. 고른 조작이 들어감(탭: 바닥 = 걸어감, 물건 = 다가가서 툭, 가구 = 뛰어오름 / 아래쪽 끌기: 직접 걷기 / 위쪽 끌기: 둘러보기). 길 찾기는 없고 곧장 가다 막히면 옆으로 비켜 감, 다른 방은 문을 거쳐 감. 조건 A~D(`?q=A` 등, 기본 D), 측정용 자동 모드 `&auto=1`(두 방을 오가며 물건을 떨어뜨림)
 - 돌아다니기 측정(README "측정 결과 2"): D 평균 41 FPS, 내려받기 7.6MB, 방 넘을 때 끊김 50ms. 2K 원본(A·B)은 96MB, 질감 메모리 1.5GB로 휴대폰 불가
 - 첫 측정 결과와 결론은 `README.md`의 "측정 결과". 요약: 2K 원본은 휴대폰에 무리(질감 그래픽 메모리 약 0.8GB, 4G에서 첫 화면 40초), 512 질감 + 펫캠(렌더 35%)이 가장 현실적
-- 휴대폰용 시험 페이지(claude.ai 비공개): https://claude.ai/artifact/GMu5DpFFSJy7MoYZCA66jG (예전 거실 하나 버전)
+- 휴대폰용 시험 페이지(claude.ai 비공개): https://claude.ai/artifact/5vcsZAwg3EKzqQw2faX6Jw (거실+부엌, C·D만. A·B는 96MB라 뺌). 예전 거실 하나 버전은 https://claude.ai/artifact/GMu5DpFFSJy7MoYZCA66jG
 - 저장소는 비공개라 무료 GitHub Pages로는 열 수 없다
 
 ## 다음 할 일 후보
