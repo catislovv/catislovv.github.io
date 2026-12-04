@@ -65,6 +65,13 @@
 
 고양이 앞발은 코드로 만든 단순한 모양(구·원기둥 + 코드로 그린 털 무늬)입니다.
 
+실사 앞발 시안(`mockups/paws_photo.html`, 게임에는 아직 안 씀)에 쓴 사진:
+- 방 사진: Poly Haven "Lythwood Room" 백플레이트 DSC08766 — Greg Zaal, CC0
+- 턱시도 흰 양말 앞발: Wikimedia Commons "Kitties and summer 135.jpg" — Coco Chanel, 퍼블릭 도메인 (https://commons.wikimedia.org/wiki/File:Kitties_and_summer_135.jpg)
+- 치즈 무늬 흰 앞발: Wikimedia Commons "Momo’s paw.jpg" — Momolovesyou, CC0 (https://commons.wikimedia.org/wiki/File:Momo’s_paw.jpg)
+- 합성 스크립트: `tools/mockup/paw_cut.py`(오려 내기), `tools/mockup/paw_compose.py`(합성과 펫캠 효과). 원본 사진은 저장소에 없다
+
+
 ## 측정 결과 2: 돌아다니기 (2026-12-03)
 
 거실 + 부엌, 물건 11개, 고양이가 자동으로 두 방을 오가며 물건을 찾아가 떨어뜨리는 30초. 나머지 환경은 아래 1차 측정과 같음(390×844, 빠른 4G, CPU 4배 느리게, SwiftShader). 결과 파일 `results/walk_cpu4.json`, 스크린샷 `results/walk_A~D.jpg`

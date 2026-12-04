@@ -1,0 +1,72 @@
+<title>catrun Photo Paws</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE occasion, quiet: a game look sketch
+   IDEA two pet-cam monitors built from real photos: a real room and real white-socked cat paws
+   PICTURE the composited phone screens, with the cam overlay on top
+   COLOUR near-black housing, the photos themselves, one red REC
+   TYPE ui-monospace for the cam overlay, system sans for notes
+   LAYOUT laptop: two phones in a row with notes under each; phone: stacked */
+:root{color-scheme:dark;--bg:#111312;--ink:#eceee9;--mute:#a6aba3;--line:#2c302d;--rec:#ff3b30}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:28px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1040px;margin:0 auto}
+h1{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:0 0 8px}
+.lead{color:var(--mute);margin:0 0 28px;max-width:66ch}
+.grid{display:grid;gap:32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.opt h2{font-size:21px;margin:14px 0 6px}
+.opt h2 b{display:inline-block;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);text-align:center;line-height:30px;margin-right:8px;font-size:17px}
+.opt ul{margin:6px 0 0;padding-left:20px}
+.opt li{margin:3px 0}
+.good::marker{content:"+ ";color:#7fd18b}
+.bad::marker{content:"− ";color:#ff8a80}
+.phone{position:relative;width:100%;max-width:390px;aspect-ratio:390/844;margin:0 auto;border-radius:34px;overflow:hidden;border:8px solid #000;box-shadow:0 0 0 1px var(--line);background:#000}
+.phone img,.phone svg{position:absolute;inset:0;width:100%;height:100%}
+.phone img{object-fit:cover}
+.osd{font-family:ui-monospace,Menlo,Consolas,monospace;fill:#f4f4ee;font-size:14px;paint-order:stroke;stroke:#000;stroke-width:3px}
+.how{margin-top:40px;max-width:70ch}
+.how h2{font-size:22px;margin:0 0 8px}
+.how p,.how li{color:var(--ink)}
+.src{color:var(--mute);font-size:14px;margin-top:28px;overflow-wrap:anywhere}
+.src a{color:var(--mute)}
+</style>
+
+<div class="band">
+  <h1>실사 앞발 시안 (흰 양말)</h1>
+  <p class="lead">이번에는 그림이 아니라 진짜 사진으로 만들었습니다. 배경은 실제 거실 사진, 앞발은 실제 고양이 사진에서 오려 내 붙이고 펫캠 효과를 씌웠습니다. 게임 화면은 아직 이렇게 바뀌지 않았습니다.</p>
+  <div class="grid">
+    <section class="opt">
+      <div class="phone"><img src="paws_photo/m1.jpg" alt="턱시도 고양이의 흰 양말 앞발 두 개가 찻주전자 쪽으로 뻗은 펫캠 화면">
+        <svg viewBox="0 0 390 844"><circle cx="26" cy="44" r="6" fill="var(--rec)"/><text class="osd" x="38" y="49">REC</text><text class="osd" x="372" y="49" text-anchor="end">2026-12-04 14:22:07</text><text class="osd" x="18" y="74">CAM 02 · KITCHEN</text></svg></div>
+      <h2><b>1</b>턱시도 흰 양말</h2>
+      <ul>
+        <li class="good">검은 다리에 흰 발끝이라 "흰 양말"이 가장 또렷함</li>
+        <li class="good">두 발이 함께 보여 "내가 고양이"라는 느낌이 강함</li>
+        <li class="bad">사진 속 발이 발바닥 쪽이라, 고양이 눈으로 본 모습(발등)과는 조금 다름</li>
+      </ul>
+    </section>
+    <section class="opt">
+      <div class="phone"><img src="paws_photo/m2.jpg" alt="흰 다리에 치즈 무늬가 있는 앞발로 찻주전자를 툭 치는 펫캠 화면">
+        <svg viewBox="0 0 390 844"><circle cx="26" cy="44" r="6" fill="var(--rec)"/><text class="osd" x="38" y="49">REC</text><text class="osd" x="372" y="49" text-anchor="end">2026-12-04 14:22:09</text><text class="osd" x="18" y="74">CAM 02 · KITCHEN</text></svg></div>
+      <h2><b>2</b>흰 양말 + 치즈 무늬, 툭 치는 순간</h2>
+      <ul>
+        <li class="good">털이 길고 결이 살아 있어 가장 실사 같음</li>
+        <li class="good">젤리가 살짝 보여 "치는 순간"이 분명함</li>
+        <li class="bad">다리 대부분이 흰색이라 "양말" 경계는 1번보다 흐림</li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="how">
+    <h2>게임에 넣는 방법과 걸리는 점</h2>
+    <ul>
+      <li>앞발은 3D 모형 대신 <b>오려 낸 사진</b>을 화면 앞에 붙이고 움직이게 합니다. 가장 가볍고 가장 실사 같습니다.</li>
+      <li>사진 한 장은 한 각도뿐이라, 가만히 있을 때·걸을 때·칠 때마다 다른 사진이 필요합니다. 공개 사진만으로는 고양이 눈 높이에서 본 "발등" 사진이 거의 없습니다.</li>
+      <li>가장 좋은 재료는 <b>직접 키우는 고양이(또는 지인 고양이)의 앞발을 위에서 찍은 사진·짧은 영상</b>입니다. 내 사진이라 저작권 걱정도 없습니다.</li>
+      <li>이 시안의 배경은 실제 방 사진입니다. 게임 속 3D 방은 이것보다 덜 실사 같으니, 앞발만 실사가 되면 오히려 방이 어색해 보일 수 있습니다.</li>
+    </ul>
+  </div>
+
+  <p class="src">사진 출처: 방 — Poly Haven "Lythwood Room" 백플레이트 DSC08766 (Greg Zaal, CC0). 턱시도 앞발 — Wikimedia Commons "Kitties and summer 135.jpg" (Coco Chanel, 퍼블릭 도메인). 치즈 무늬 앞발 — Wikimedia Commons "Momo’s paw.jpg" (Momolovesyou, CC0).</p>
+</div>
