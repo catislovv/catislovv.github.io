@@ -70,6 +70,10 @@
 - 턱시도 흰 양말 앞발: Wikimedia Commons "Kitties and summer 135.jpg" — Coco Chanel, 퍼블릭 도메인 (https://commons.wikimedia.org/wiki/File:Kitties_and_summer_135.jpg)
 - 치즈 무늬 흰 앞발: Wikimedia Commons "Momo’s paw.jpg" — Momolovesyou, CC0 (https://commons.wikimedia.org/wiki/File:Momo’s_paw.jpg)
 - 흰 양말 발등 시안(`mockups/paws_top.jpg`): Wikimedia Commons "White and gray silverpoint domestic cat lying down in basket.jpg" — CC0 (https://commons.wikimedia.org/wiki/File:White_and_gray_silverpoint_domestic_cat_lying_down_in_basket.jpg). 턱시도·치즈는 같은 사진의 색만 바꿈. 스크립트 `tools/mockup/paw_cut_top.py`, `tools/mockup/paw_compose_top.py`
+- 흰 양말 발등 시안 2(`mockups/paws_top2.jpg`, 가장 나은 것). CC BY 2.0이라 쓰려면 반드시 출처를 밝힌다:
+  - "On little cat feet" — Trish Hamme, CC BY 2.0 (https://commons.wikimedia.org/wiki/File:On_little_cat_feet_(8680950932).jpg)
+  - "Stray Cat, Singapore" — yeowatzup, CC BY 2.0 (https://commons.wikimedia.org/wiki/File:Stray_Cat,_Singapore_(1559759694).jpg)
+  - 스크립트 `tools/mockup/paw_cut_top2.py`, `tools/mockup/paw_compose_top2.py`. 사진 찾기 `tools/mockup/find_commons.py`(위키미디어 분류에서 CC0·퍼블릭 도메인·CC BY만 고름)
 - 합성 스크립트: `tools/mockup/paw_cut.py`(오려 내기), `tools/mockup/paw_compose.py`(합성과 펫캠 효과). 원본 사진은 저장소에 없다
 
 
