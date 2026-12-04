@@ -288,7 +288,8 @@ function buildPaws() {
 
 // ── 고양이 몸(위치·이동) ───────────────────────────────────────────────
 const CAT_R = 0.14, EYE = 0.24, SPEED = 0.95, REACH = 0.32;
-const cat = { x: 0.9, z: 1.5, y: 0, surf: null, heading: Math.PI * 0.85, pitch: -0.12, jump: null, bob: 0, moving: 0 };
+const cat = { x: 0.9, z: 1.5, // 처음에는 거실 탁자 쪽을 본다
+  y: 0, surf: null, heading: 0.5, pitch: -0.12, jump: null, bob: 0, moving: 0 };
 const roomOf = x => (x < XM ? 0 : 1);
 function inRooms(x, z) { // 벽 안쪽인가(문 포함)
   const r = CAT_R;
