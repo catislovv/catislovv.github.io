@@ -74,6 +74,7 @@
   - "On little cat feet" — Trish Hamme, CC BY 2.0 (https://commons.wikimedia.org/wiki/File:On_little_cat_feet_(8680950932).jpg)
   - "Stray Cat, Singapore" — yeowatzup, CC BY 2.0 (https://commons.wikimedia.org/wiki/File:Stray_Cat,_Singapore_(1559759694).jpg)
   - 스크립트 `tools/mockup/paw_cut_top2.py`, `tools/mockup/paw_compose_top2.py`. 사진 찾기 `tools/mockup/find_commons.py`(위키미디어 분류에서 CC0·퍼블릭 도메인·CC BY만 고름)
+- AI로 직접 만든 앞발 시안(`mockups/paws_ai.jpg`, 원본 `mockups/paws_ai_source.jpg`): Canva의 이미지 생성(사용자 Canva 계정, 2026-12-04). 게임에 쓰기 전에 Canva AI 이용 약관의 상업 사용 조건을 확인한다
 - 합성 스크립트: `tools/mockup/paw_cut.py`(오려 내기), `tools/mockup/paw_compose.py`(합성과 펫캠 효과). 원본 사진은 저장소에 없다
 
 
