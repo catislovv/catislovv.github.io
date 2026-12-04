@@ -29,10 +29,28 @@
   #help { position:fixed; top:64px; left:16px; font-size:12px; line-height:1.5; color:#ffffffb0; text-shadow:0 0 2px #000;
     pointer-events:none; transition:opacity 1s; }
   #half { position:fixed; left:0; right:0; top:50%; border-top:1px dashed #ffffff30; pointer-events:none; transition:opacity 1s; }
+  /* 시작 화면(시안 2: 귀엽고 따뜻하게, 2026-12-04 사용자 선택) */
+  #title { position:fixed; inset:0; z-index:10; font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    background:linear-gradient(#000c, #0000 45%); color:#fff; }
+  #title h1 { position:absolute; left:24px; top:calc(72px + env(safe-area-inset-top,0px)); margin:0; font-weight:800;
+    font-size:clamp(52px,17vw,72px); line-height:.95; letter-spacing:-1px; text-shadow:0 2px 12px #0008; }
+  #title h1 em { font-style:normal; color:#ffc9a3; }
+  #title p { position:absolute; left:26px; right:24px; top:calc(72px + env(safe-area-inset-top,0px) + 2.05 * clamp(52px,17vw,72px));
+    margin:0; font-size:16px; color:#eee; text-shadow:0 1px 6px #000a; }
+  #title button { position:absolute; left:24px; right:24px; bottom:calc(40px + env(safe-area-inset-bottom,0px)); height:56px;
+    border:0; border-radius:28px; background:#fff; color:#111; font:700 18px system-ui,sans-serif; }
+  #title button:disabled { background:#ffffffb0; color:#555; }
+  body:not(.playing) #load { color:transparent; }
+  body:not(.playing) #hud, body:not(.playing) #osd, body:not(.playing) #help, body:not(.playing) #half { visibility:hidden; }
 </style>
 </head>
 <body>
 <div id="load">LOADING 0%</div>
+<div id="title">
+  <h1>Cat<br>is <em>Love</em></h1>
+  <p>주인이 없는 사이, 오늘도 와장창.</p>
+  <button id="start" disabled>불러오는 중 0%</button>
+</div>
 <div id="osd">
   <div class="t" id="rec"><b>●</b> REC</div>
   <div class="t" id="clock"></div>
@@ -76,7 +94,14 @@ document.querySelectorAll('#modes a').forEach(a => {
   if (AUTO) a.href += '&auto=1';
 });
 if (CFG.post) document.getElementById('osd').style.display = 'block';
-setTimeout(() => { document.getElementById('help').style.opacity = 0; document.getElementById('half').style.opacity = 0; }, 9000);
+// 시작 화면: 측정용 자동 모드나 ?notitle=1 이면 건너뛴다
+const titleEl = document.getElementById('title'), startBtn = document.getElementById('start');
+function startGame() {
+  titleEl.remove(); document.body.classList.add('playing');
+  setTimeout(() => { document.getElementById('help').style.opacity = 0; document.getElementById('half').style.opacity = 0; }, 9000);
+}
+startBtn.addEventListener('click', startGame);
+if (AUTO || P.get('notitle') === '1') startGame();
 
 const stats = window.__stats = { q:Q, cfg:CFG, loadMs:null, firstFrameMs:null, frames:[], texBytes:0, knocked:0, rooms:{} };
 
@@ -100,7 +125,7 @@ scene.add(camera);
 // ── 불러오기 ───────────────────────────────────────────────────────────
 const manager = new THREE.LoadingManager();
 const loadEl = document.getElementById('load');
-manager.onProgress = (u, n, total) => { loadEl.textContent = 'LOADING ' + Math.round(n / total * 100) + '%'; };
+manager.onProgress = (u, n, total) => { const pc = Math.round(n / total * 100); loadEl.textContent = 'LOADING ' + pc + '%'; startBtn.textContent = '불러오는 중 ' + pc + '%'; };
 const gltfL = new THREE.GLTFLoader(manager);
 const texL = new THREE.TextureLoader(manager);
 const base = 'assets/' + CFG.tex + '/';
@@ -436,7 +461,7 @@ function runTasks(dt) {
 // ── 입력 ──────────────────────────────────────────────────────────────
 let drag = null, lookTouched = 0;
 addEventListener('pointerdown', e => {
-  if (e.target.closest('#modes')) return;
+  if (e.target.closest('#modes') || e.target.closest('#title')) return;
   drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: 0, lower: e.clientY > innerHeight * 0.5 };
 });
 addEventListener('pointermove', e => {
@@ -657,7 +682,7 @@ function frame(now) {
     renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null);
     postMat.uniforms.time.value = now / 1000; renderer.render(postScene, postCam);
   } else renderer.render(scene, camera);
-  if (stats.firstFrameMs === null) { stats.firstFrameMs = performance.now(); loadEl.remove(); }
+  if (stats.firstFrameMs === null) { stats.firstFrameMs = performance.now(); loadEl.remove(); startBtn.disabled = false; startBtn.textContent = '시작하기'; }
   else { stats.frames.push(raw); if (stats.frames.length > 6000) stats.frames.shift(); const rn = ROOMS[roomOf(cat.x)].name; stats.rooms[rn] = (stats.rooms[rn] || 0) + 1;
     if (stats.lastRoom && stats.lastRoom !== rn) (stats.switches = stats.switches || []).push(stats.frames.length); stats.lastRoom = rn; }
   hud(now, raw / 1000);
