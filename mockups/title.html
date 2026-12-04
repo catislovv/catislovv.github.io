@@ -1,0 +1,47 @@
+<!doctype html><meta charset=utf-8>
+<style>
+body{margin:0;background:#111;color:#eee;font:15px system-ui,sans-serif;padding:16px;width:1240px}
+h1{font-size:24px;margin:0 0 4px}p.l{margin:0 0 14px;color:#aaa}
+.g{display:grid;grid-template-columns:repeat(3,390px);gap:24px}
+.ph{position:relative;width:390px;height:844px;overflow:hidden;border-radius:30px;background:#000}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mono{font-family:"DejaVu Sans Mono",ui-monospace,monospace;color:#f2f2ec;text-shadow:0 0 3px #000,1px 1px 0 #000}
+.osd{position:absolute;left:16px;right:16px;top:16px;display:flex;justify-content:space-between;font-size:14px;letter-spacing:1px}
+.osd i{color:#ff3b30;font-style:normal}
+.cap b{display:block;margin-top:10px;font-size:17px}.cap span{color:#aaa;font-size:14px}
+/* A */
+.a .dim{position:absolute;inset:0;background:linear-gradient(#0000 30%,#000a 60%,#000d)}
+.a .t{position:absolute;left:0;right:0;top:334px;text-align:center;font-size:38px;font-weight:700;letter-spacing:4px}
+.a .s{position:absolute;left:0;right:0;top:392px;text-align:center;font-size:13px;letter-spacing:3px;color:#cfd}
+.a .go{position:absolute;left:0;right:0;bottom:70px;text-align:center;font-size:16px;letter-spacing:4px}
+.a .box{position:absolute;left:18px;right:18px;top:300px;height:130px;border:2px solid #f2f2ec;box-shadow:0 0 0 1px #000}
+/* B */
+.b .dim{position:absolute;inset:0;background:linear-gradient(#000c,#0000 45%)}
+.b .t{position:absolute;left:24px;top:88px;font:800 64px/0.95 "Noto Sans CJK KR",system-ui,sans-serif;color:#fff;letter-spacing:-1px;text-shadow:0 2px 12px #0008}
+.b .t em{font-style:normal;color:#ffc9a3}
+.b .s{position:absolute;left:26px;top:300px;font:500 16px system-ui,sans-serif;color:#eee}
+.b .go{position:absolute;left:24px;right:24px;bottom:40px;height:56px;border-radius:28px;background:#fff;color:#111;font:700 18px system-ui,sans-serif;display:flex;align-items:center;justify-content:center}
+/* C */
+.c .flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,#fff2 0,#0000 40%)}
+.c .t{position:absolute;left:0;right:0;top:150px;text-align:center;font-size:40px;font-weight:700;letter-spacing:5px}
+.c .tag{position:absolute;left:50%;top:205px;transform:translateX(-50%) rotate(-4deg);background:#ff3b30;color:#fff;font:700 13px "DejaVu Sans Mono",monospace;padding:4px 10px;letter-spacing:2px}
+.c .s{position:absolute;left:0;right:0;bottom:120px;text-align:center;font-size:13px;color:#fff;letter-spacing:1px}
+.c .go{position:absolute;left:0;right:0;bottom:70px;text-align:center;font-size:16px;letter-spacing:4px}
+</style>
+<h1>시작 화면 시안 — Cat is Love</h1><p class=l>휴대폰 세로 390×844 · 배경은 게임 속 앞발 사진에 펫캠 효과</p>
+<div class=g>
+ <div><div class="ph a"><img src=s1.jpg><div class=dim></div>
+   <div class="osd mono"><span><i>●</i> REC  CAM 01</span><span>2026-12-04 23:58</span></div>
+   <div class=box></div><div class="t mono">CAT IS LOVE</div><div class="s mono">LIVING ROOM · MOTION DETECTED</div>
+   <div class="go mono">▶ TAP TO START</div></div>
+   <div class=cap><b>1 펫캠 모니터</b><span>CCTV 화면 그대로, 글자도 카메라 표시처럼</span></div></div>
+ <div><div class="ph b"><img src=s1.jpg><div class=dim></div>
+   <div class=t>Cat<br>is <em>Love</em></div><div class=s>주인이 없는 사이, 오늘도 와장창.</div>
+   <div class=go>시작하기</div></div>
+   <div class=cap><b>2 귀엽고 따뜻하게</b><span>큰 제목과 한 줄 소개, 앱처럼 깔끔한 단추</span></div></div>
+ <div><div class="ph c"><img src=s2.jpg><div class=flash></div>
+   <div class="osd mono"><span><i>●</i> REC  CAM 01</span><span>2026-12-04 23:58</span></div>
+   <div class="t mono">CAT IS LOVE</div><div class=tag>⚠ MOTION ALERT</div>
+   <div class="s mono">...really?</div><div class="go mono">▶ TAP TO START</div></div>
+   <div class=cap><b>3 반전 개그</b><span>툭 치는 순간 위에 "CAT IS LOVE" + 경고 딱지</span></div></div>
+</div>
