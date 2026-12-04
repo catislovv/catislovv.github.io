@@ -1,4 +1,6 @@
-# catrun — 펫캠으로 보는 1인칭 고양이 사고뭉치 게임 (프로토타입)
+# Cat is Love — 펫캠으로 보는 1인칭 고양이 사고뭉치 게임 (프로토타입)
+
+(옛 이름 catrun. 2026-12-04 게임 제목을 Cat is Love로, GitHub 조직·주소를 catislovv로 정함)
 
 1인칭 고양이가 집 안을 돌아다니며 물건을 떨어뜨리는 게임입니다. 화면 전체가 반려동물 카메라(펫캠) 영상처럼 보입니다.
 지금은 **성능 시험** 단계라 게임 규칙은 없고, 탁자 위 물건을 앞발로 쳐서 떨어뜨리는 것만 됩니다.
@@ -6,7 +8,7 @@
 
 ## 여는 법
 
-- 공개 사이트: https://trimarrai.github.io/catrun/ (GitHub Pages, main 브랜치 맨 위. 기본은 D, A·B는 2K 재료가 저장소에 없어 사이트에서는 숨김)
+- 공개 사이트: https://catislovv.github.io/ (조직 catislovv로 옮긴 뒤. 그 전 주소 https://trimarrai.github.io/catrun/) (GitHub Pages, main 브랜치 맨 위. 기본은 D, A·B는 2K 재료가 저장소에 없어 사이트에서는 숨김)
 
 - 저장소 맨 위에서 `python3 -m http.server 8765` 후 `http://localhost:8765/?q=A`
 - 조건: `?q=A` `?q=B` `?q=C` `?q=D`, 측정용 자동 모드 `&auto=1`(고양이가 두 방을 오가며 물건을 차례로 찾아가 떨어뜨리고, 다 떨어지면 제자리로), 렌더 비율 바꾸기 `&scale=0.5`

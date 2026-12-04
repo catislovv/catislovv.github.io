@@ -1,10 +1,11 @@
-# 인수인계 문서 (catrun)
+# 인수인계 문서 (Cat is Love, 옛 이름 catrun)
 
 새 대화에서 이어 갈 때 먼저 읽는 문서입니다. 작업 규칙은 저장소 맨 위의 `CLAUDE.md`에 있습니다.
 
 ## 컨셉 (2026-12-03 사용자와 정함)
 
-- 게임 이름: catrun (처음 catgo로 저장소를 만들었다가 catrun으로 바꿈. 빈 저장소 trimarrai/catgo가 남아 있으니 GitHub 설정에서 지워도 된다)
+- 게임 이름: **Cat is Love** (2026-12-04 사용자가 정함. 그 전 catrun. 처음엔 catgo로 저장소를 만들었다가 catrun으로 바꿈. 빈 저장소 trimarrai/catgo가 남아 있으니 GitHub 설정에서 지워도 된다)
+- GitHub 조직·주소: `catislovv` / https://catislovv.github.io/ (2026-12-04 사용자가 정함). catrun·catrush·catdash·catislove는 이미 다른 사람이 쓰는 이름이라 안 됨(GitHub 사용자 검색 `gh api -X GET search/users -f q='이름 in:login'`으로 확인, 대소문자 구분 안 함). 사용자가 조직을 만들고 trimarrai/catrun을 옮긴 뒤 저장소 이름을 catislovv.github.io로 바꾸고 Pages를 켜는 중. 끝나면 이 세션에서 새 저장소를 연결(add_repo)하고 실제 주소를 열어 확인한다
 - 1인칭 고양이가 집 안을 돌아다니며 몰래 물건을 떨어뜨린다. 화면에는 고양이 앞발만 보인다
 - 단순 색면 3D인 기존 게임 Catlateral Damage와 다르게 "실사풍"으로 가되, 화면 전체를 펫캠(CCTV) 영상처럼 보이게 한다(거친 화질, 날짜·시각, REC 빨간 점). 거친 화질이 실사 재료의 부족한 품질을 가려 휴대폰에서도 가볍게 실사 느낌을 내려는 의도
 - 규칙 차별점 후보: 주인이 펫캠을 가끔 확인하고, 찍히는 동안에는 얌전한 척해야 한다
