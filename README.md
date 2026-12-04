@@ -69,6 +69,7 @@
 - 방 사진: Poly Haven "Lythwood Room" 백플레이트 DSC08766 — Greg Zaal, CC0
 - 턱시도 흰 양말 앞발: Wikimedia Commons "Kitties and summer 135.jpg" — Coco Chanel, 퍼블릭 도메인 (https://commons.wikimedia.org/wiki/File:Kitties_and_summer_135.jpg)
 - 치즈 무늬 흰 앞발: Wikimedia Commons "Momo’s paw.jpg" — Momolovesyou, CC0 (https://commons.wikimedia.org/wiki/File:Momo’s_paw.jpg)
+- 흰 양말 발등 시안(`mockups/paws_top.jpg`): Wikimedia Commons "White and gray silverpoint domestic cat lying down in basket.jpg" — CC0 (https://commons.wikimedia.org/wiki/File:White_and_gray_silverpoint_domestic_cat_lying_down_in_basket.jpg). 턱시도·치즈는 같은 사진의 색만 바꿈. 스크립트 `tools/mockup/paw_cut_top.py`, `tools/mockup/paw_compose_top.py`
 - 합성 스크립트: `tools/mockup/paw_cut.py`(오려 내기), `tools/mockup/paw_compose.py`(합성과 펫캠 효과). 원본 사진은 저장소에 없다
 
 
