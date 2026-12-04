@@ -1,0 +1,55 @@
+<!doctype html><meta charset=utf-8>
+<style>
+body{margin:0;background:#111;color:#eee;font:15px system-ui,sans-serif;padding:16px;width:820px}
+h1{font-size:24px;margin:0 0 4px}p.l{margin:0 0 14px;color:#aaa}
+.g{display:grid;grid-template-columns:repeat(2,390px);gap:24px}
+.ph{position:relative;width:390px;height:844px;overflow:hidden;border-radius:30px;background:#000}
+.ph>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mono{font-family:"DejaVu Sans Mono",monospace;color:#f2f2ec;text-shadow:0 0 3px #000}
+.osd{position:absolute;left:16px;right:16px;top:16px;display:flex;justify-content:space-between;font-size:14px;letter-spacing:1px}.osd i{color:#ff3b30;font-style:normal}
+.lab{position:absolute;font:600 13px system-ui,sans-serif;color:#fff;background:#000a;padding:4px 8px;border-radius:8px;white-space:nowrap}
+.finger{position:absolute;width:40px;height:40px;border-radius:50%;background:#fff6;border:2px solid #fffd}
+.joyBase{position:absolute;border-radius:50%;border:2px solid #ffffffcc;background:#ffffff22}
+.joyKnob{position:absolute;border-radius:50%;background:#ffffffd0}
+.btn{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 16px system-ui,sans-serif;color:#111;background:#ffffffe0;box-shadow:0 2px 10px #0006}
+.ring{position:absolute;border-radius:50%;border:3px dashed #ffd6b0}
+.cap{margin-top:10px}.cap b{display:block;font-size:17px;margin-bottom:4px}
+.cap ul{margin:0;padding-left:18px}.cap li{margin:2px 0;font-size:14px}
+.good::marker{content:"+ ";color:#7fd18b}.bad::marker{content:"− ";color:#ff8a80}
+</style>
+<h1>움직이기 · 차기 조작 시안</h1><p class=l>휴대폰 세로 390×844 · 흰 표시가 손가락으로 쓰는 곳</p>
+<div class=g>
+ <div><div class=ph><img src=s1.jpg>
+   <div class="osd mono"><span><i>●</i> REC  CAM 01</span><span>14:22:07</span></div>
+   <!-- 누르면 나타나는 조이스틱 -->
+   <div class=joyBase style="left:26px;top:560px;width:120px;height:120px"></div>
+   <div class=joyKnob style="left:66px;top:572px;width:46px;height:46px"></div>
+   <div class=lab style="left:22px;top:520px">왼쪽 아래 누르면 나타남</div>
+   <!-- 앞발이 곧 차기 단추 -->
+   <div class=ring style="left:198px;top:590px;width:130px;height:130px"></div>
+   <div class=finger style="left:243px;top:635px"></div>
+   <div class=lab style="left:206px;top:552px">오른발을 누르면 툭</div>
+   <!-- 상황별 점프 -->
+   <div class=btn style="left:300px;top:420px;width:66px;height:66px;font-size:14px">점프<br>↑</div>
+   <div class=lab style="left:226px;top:494px">가구 가까이에서만</div>
+  </div>
+  <div class=cap><b>1 제안: 숨는 조이스틱 + 앞발 누르기</b><ul>
+   <li class=good>평소엔 화면에 단추가 거의 없어 펫캠 느낌 유지</li>
+   <li class=good>내 발을 눌러서 치니 직관적이고 귀여움</li>
+   <li class=bad>처음엔 "발을 누른다"를 알려 줘야 함</li>
+   <li class=bad>왼발로 치기는 따로 없음(오른발만, 또는 번갈아)</li></ul></div></div>
+ <div><div class=ph><img src=s1.jpg>
+   <div class="osd mono"><span><i>●</i> REC  CAM 01</span><span>14:22:07</span></div>
+   <div class=joyBase style="left:22px;top:640px;width:130px;height:130px;background:#0005"></div>
+   <div class=joyKnob style="left:64px;top:682px;width:46px;height:46px"></div>
+   <div class=lab style="left:30px;top:600px">늘 보이는 조이스틱</div>
+   <div class=btn style="left:270px;top:676px;width:92px;height:92px;font-size:20px">🐾<br></div>
+   <div class=lab style="left:288px;top:774px">툭</div>
+   <div class=btn style="left:286px;top:586px;width:62px;height:62px;font-size:14px">점프<br>↑</div>
+  </div>
+  <div class=cap><b>2 일반형: 조이스틱 + 툭 + 점프 단추</b><ul>
+   <li class=good>모바일 게임에서 가장 익숙함, 설명이 필요 없음</li>
+   <li class=good>언제든 바로 치고 뛸 수 있음</li>
+   <li class=bad>단추가 앞발 사진을 가림</li>
+   <li class=bad>화면이 게임기처럼 보여 펫캠 느낌이 줄어듦</li></ul></div></div>
+</div>
