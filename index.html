@@ -257,33 +257,37 @@ async function buildFurniture() {
   stats.supports = supports.map(s => ({ name: s.name, top: +s.top.toFixed(2), w: +(s.maxX - s.minX).toFixed(2), d: +(s.maxZ - s.minZ).toFixed(2) }));
 }
 
-// ── 고양이 앞발 ────────────────────────────────────────────────────────
-function furTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const g = c.getContext('2d'); g.fillStyle = '#b9824a'; g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 5000; i++) {
-    g.strokeStyle = Math.random() < 0.5 ? 'rgba(120,70,30,0.35)' : 'rgba(240,200,150,0.35)';
-    const x = Math.random() * 256, y = Math.random() * 256; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - 0.5) * 3, y + 4 + Math.random() * 6); g.stroke();
-  }
-  for (let y = 0; y < 256; y += 42) { g.fillStyle = 'rgba(110,60,25,0.35)'; g.fillRect(0, y, 256, 14); }
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
-}
+// ── 고양이 앞발: 사진에서 오려 낸 그림(assets/paws, 연한 치즈 + 발목 양말) ──
+// 화면 앞 0.3m에 판을 붙여 그린다. 장면 안에 있어서 펫캠 효과도 함께 받는다
+const PAW_D = 0.3;
 const paws = [];
+let swipeMesh = null;
+function pawMat(file) {
+  const t = texL.load('assets/paws/' + file); t.encoding = THREE.sRGBEncoding;
+  return new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
+}
 function buildPaws() {
-  const fur = new THREE.MeshStandardMaterial({ map: furTexture(), roughness: 0.95 });
-  const bean = new THREE.MeshStandardMaterial({ color: 0xc98a86, roughness: 0.6 });
+  const geo = new THREE.PlaneGeometry(1, 1);
   for (const side of [-1, 1]) {
-    const g = new THREE.Group();
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.3, 12), fur); arm.rotation.x = -Math.PI / 2; arm.position.z = 0.11; g.add(arm);
-    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.046, 16, 12), fur); paw.scale.set(1, 0.62, 1.1); g.add(paw);
-    for (let i = 0; i < 4; i++) {
-      const toe = new THREE.Mesh(new THREE.SphereGeometry(0.019, 10, 8), fur);
-      toe.position.set((i - 1.5) * 0.022, 0.004, -0.04 + Math.abs(i - 1.5) * 0.008); g.add(toe);
-    }
-    const pad = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), bean); pad.scale.set(1.2, 0.4, 1); pad.position.set(0, -0.026, 0.005); g.add(pad);
-    g.userData = { side, rest: new THREE.Vector3(side * 0.085, -0.15, -0.2), t: 1, target: null };
-    g.position.copy(g.userData.rest); camera.add(g); paws.push(g);
+    const m = new THREE.Mesh(geo, pawMat(side < 0 ? 'rest_left.png' : 'rest_right.png'));
+    m.renderOrder = 20; m.userData = { side, t: 1, target: null, aspect: 540 / 807 };
+    camera.add(m); paws.push(m);
   }
+  swipeMesh = new THREE.Mesh(geo, pawMat('swipe_right.png'));   // 왼발로 칠 때는 좌우를 뒤집어 쓴다
+  swipeMesh.renderOrder = 21; swipeMesh.visible = false; swipeMesh.userData = { aspect: 394 / 956 };
+  camera.add(swipeMesh);
+  layoutPaws();
+}
+function layoutPaws() { // 세로 화면에서는 한 발이 화면 폭의 절반쯤, 가로 화면에서는 높이에 맞춘다
+  if (!swipeMesh) return;
+  const halfH = PAW_D * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), halfW = halfH * camera.aspect;
+  const w = Math.min(halfW, halfH * 0.62);
+  for (const m of paws) {
+    const h = w / m.userData.aspect; m.scale.set(w, h, 1);
+    m.userData.base = { x: m.userData.side * w * 0.49, y: -halfH + h / 2 - h * 0.1, z: -PAW_D };
+  }
+  const sw = w * 1.05, sh = sw / swipeMesh.userData.aspect; swipeMesh.scale.set(sw, sh, 1);
+  swipeMesh.userData.base = { y: -halfH + sh / 2, h: sh, halfW, w: sw };
 }
 
 // ── 고양이 몸(위치·이동) ───────────────────────────────────────────────
@@ -531,18 +535,23 @@ function resetProps() {
   for (const p of props) { p.obj.position.copy(p.home); p.obj.rotation.set(0, Math.random() * 6, 0); p.state = 'rest'; p.surf = p.homeSurf; p.vel.set(0, 0, 0); }
 }
 function stepPaws(dt) {
-  for (const g of paws) {
-    const u = g.userData;
-    if (u.t >= 1) { // 걸을 때 번갈아 들썩
-      const w = Math.min(1, cat.moving / SPEED), ph = cat.bob * 2 + (u.side > 0 ? Math.PI : 0);
-      g.position.set(u.rest.x, u.rest.y + Math.max(0, Math.sin(ph)) * 0.03 * w, u.rest.z - Math.sin(ph) * 0.03 * w);
-      g.rotation.x = 0; continue;
+  let swiping = null;
+  for (const m of paws) {
+    const u = m.userData, b = u.base; if (!b) continue;
+    if (u.t < 1) {
+      u.t = Math.min(1, u.t + dt * 2.6); swiping = m;
+      if (u.t > 0.45 && u.target) { if (u.target.state === 'rest') hit(u.target, u.side); u.target = null; }
     }
-    u.t = Math.min(1, u.t + dt * 3.2);
-    const k = Math.sin(u.t * Math.PI);
-    g.position.set(u.rest.x - u.side * 0.05 * k, u.rest.y + 0.07 * k, u.rest.z - 0.22 * k); g.rotation.x = -0.5 * k;
-    if (u.t > 0.45 && u.target) { if (u.target.state === 'rest') hit(u.target, u.side); u.target = null; }
+    // 걸을 때 두 발이 번갈아 들썩인다
+    const w = Math.min(1, cat.moving / SPEED), ph = cat.bob * 2 + (u.side > 0 ? Math.PI : 0);
+    m.position.set(b.x, b.y + Math.max(0, Math.sin(ph)) * 0.014 * w, b.z);
+    m.visible = u.t >= 1;
   }
+  if (swiping) { // 친 발은 들어 올린 팔 그림으로 바꿔 아래에서 쑥 올라왔다 내려간다
+    const u = swiping.userData, B = swipeMesh.userData.base, k = Math.sin(u.t * Math.PI);
+    swipeMesh.visible = true; swipeMesh.scale.x = B.w * (u.side < 0 ? -1 : 1);
+    swipeMesh.position.set(u.side * (B.halfW - B.w / 2), B.y - B.h * (1 - k) * 0.85, -PAW_D);
+  } else swipeMesh.visible = false;
 }
 
 // ── 카메라 ────────────────────────────────────────────────────────────
@@ -587,7 +596,7 @@ function buildPost() {
 }
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); layoutPaws();
   if (rt) { rt.setSize(Math.max(64, Math.round(innerWidth * CFG.scale)), Math.max(64, Math.round(innerHeight * CFG.scale))); postMat.uniforms.res.value.set(innerWidth, innerHeight); }
 }
 addEventListener('resize', resize);
@@ -653,7 +662,7 @@ function frame(now) {
     if (stats.lastRoom && stats.lastRoom !== rn) (stats.switches = stats.switches || []).push(stats.frames.length); stats.lastRoom = rn; }
   hud(now, raw / 1000);
 }
-window.__cat = cat; window.__props = props;
+window.__cat = cat; window.__props = props; window.__swipeVisible = () => swipeMesh && swipeMesh.visible;
 (async () => {
   buildHouse(); buildPaws(); if (CFG.post) buildPost();
   await Promise.all([buildLights(), buildFurniture(), new Promise(r => { manager.onLoad = r; })]);

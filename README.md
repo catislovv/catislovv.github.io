@@ -65,7 +65,7 @@
 - 벽 질감 Beige Wall 001 (beige_wall_001) — Dimitrios Savva, Rico Cilliers
 - HDRI Lythwood Room (lythwood_room) — Greg Zaal
 
-고양이 앞발은 코드로 만든 단순한 모양(구·원기둥 + 코드로 그린 털 무늬)입니다.
+게임 속 고양이 앞발(`assets/paws/`)은 AI로 만든 이미지(Canva 이미지 생성, Figma AI 이미지 생성 — 사용자 계정, 2026-12-04)에서 오려 낸 것입니다(`tools/make_paws.py`). 공개·판매 전에 두 서비스의 AI 생성물 상업 이용 조건을 확인합니다.
 
 실사 앞발 시안(`mockups/paws_photo.html`, 게임에는 아직 안 씀)에 쓴 사진:
 - 방 사진: Poly Haven "Lythwood Room" 백플레이트 DSC08766 — Greg Zaal, CC0
