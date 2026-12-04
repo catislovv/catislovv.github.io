@@ -1,0 +1,159 @@
+<title>catrun Paws</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE occasion, quiet: a game look sketch
+   IDEA three pet-cam monitors, each showing one way the cat's own paws could look
+   PICTURE the phone screens, drawn (not captured): resting paw on the left, swiping paw on the right
+   COLOUR near-black housing, grey-green cam image, ginger tabby fur, pink pads, one red REC
+   TYPE ui-monospace for the cam overlay, system sans for notes
+   LAYOUT laptop: three phones in a row with notes under each; phone: stacked */
+:root{color-scheme:dark;--bg:#111312;--ink:#eceee9;--mute:#a6aba3;--line:#2c302d;--rec:#ff3b30}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:28px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:0 0 8px}
+.lead{color:var(--mute);margin:0 0 28px;max-width:64ch}
+.grid{display:grid;gap:32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.opt h2{font-size:21px;margin:14px 0 6px}
+.opt h2 b{display:inline-block;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);text-align:center;line-height:30px;margin-right:8px;font-size:17px}
+.opt ul{margin:6px 0 0;padding-left:20px}
+.opt li{margin:3px 0}
+.good::marker{content:"+ ";color:#7fd18b}
+.bad::marker{content:"− ";color:#ff8a80}
+.cost{color:var(--mute);font-size:15px;margin-top:8px}
+.phone{position:relative;width:100%;max-width:390px;aspect-ratio:390/844;margin:0 auto;border-radius:34px;overflow:hidden;border:8px solid #000;box-shadow:0 0 0 1px var(--line);background:#000}
+.phone svg{position:absolute;inset:0;width:100%;height:100%}
+.osd{font-family:ui-monospace,Menlo,Consolas,monospace;fill:#f4f4ee;font-size:14px;paint-order:stroke;stroke:#000;stroke-width:3px}
+.lab{font-family:system-ui,sans-serif;font-size:13px;fill:#fff;paint-order:stroke;stroke:#000a;stroke-width:3px}
+</style>
+
+<div class="band">
+  <h1>고양이 앞발 시안</h1>
+  <p class="lead">화면 아래에 보이는 고양이 앞발을 어떻게 그릴지 세 가지입니다. 왼쪽은 가만히 있는 앞발, 오른쪽은 물건을 툭 치는 순간입니다. 실제 게임 화면이 아니라 그린 그림입니다.</p>
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+{
+const OPTS = [
+  { n:1, name:'털 있는 치즈 태비 앞발', style:'fur', peek:false,
+    good:['실사풍 방과 가장 잘 어울림','칠 때 분홍 젤리와 발톱이 보여 "고양이가 쳤다"는 느낌이 확실함','털색을 바꾸면 고양이 고르기(치즈·고등어·검정·흰)로 이어짐'],
+    bad:['털 가장자리를 겹겹이 그려야 해서 지금 앞발보다 무거움(그래도 방 전체보다는 작음)','화면 아래 양쪽을 늘 조금 가림'],
+    cost:'만드는 법: 털 끝을 반투명 그림 여러 겹으로 둘러싸기(셸 기법 6~8겹). 512 질감 한 장.' },
+  { n:2, name:'평소엔 숨고, 칠 때만 쑥', style:'fur', peek:true,
+    good:['평소 화면이 가장 깨끗해서 펫캠 영상 느낌이 제일 강함','걸을 때 발끝만 번갈아 살짝 보여 걷는 느낌은 남음','앞발이 화면에 오래 안 보이니 덜 다듬어도 티가 덜 남'],
+    bad:['"내가 고양이"라는 느낌은 1번보다 약함','어느 발로 칠지 미리 보이지 않음'],
+    cost:'만드는 법: 1번과 같은 앞발을 화면 밖에 두고 움직임만 바꿈.' },
+  { n:3, name:'어두운 실루엣 앞발', style:'dark', peek:false,
+    good:['가장 가벼움(털 없이 모양과 테두리 빛만)','펫캠 화면 앞을 가리는 진짜 물체처럼 보여 실사 부족이 거의 안 드러남','밤 장면·적외선 펫캠과 잘 어울림'],
+    bad:['털색·젤리가 안 보여 귀여운 맛이 적음','어두운 바닥 위에서는 앞발이 잘 안 보임'],
+    cost:'만드는 법: 지금 모양을 다듬고 거의 검은 색 + 위쪽 테두리 빛.' },
+];
+
+let seed = 11;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+function bg(){
+  return `
+  <defs>
+    <radialGradient id="vig" cx="50%" cy="45%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".75"/></radialGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d918a"/><stop offset="1" stop-color="#a7aa9f"/></linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d5a50"/><stop offset="1" stop-color="#36352f"/></linearGradient>
+    <pattern id="planks" width="390" height="40" patternUnits="userSpaceOnUse"><path d="M0 39.5H390" stroke="#2a2925" stroke-width="1.5"/></pattern>
+    <pattern id="scan" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#000" opacity=".12"/></pattern>
+    <linearGradient id="furG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9a873"/><stop offset="1" stop-color="#a8713f"/></linearGradient>
+    <linearGradient id="darkG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2e2a"/><stop offset="1" stop-color="#121311"/></linearGradient>
+  </defs>
+  <rect width="390" height="420" fill="url(#wall)"/>
+  <rect x="268" y="120" width="96" height="150" fill="#d9dccf" opacity=".85"/><rect x="268" y="120" width="96" height="150" fill="none" stroke="#6d7068" stroke-width="5"/>
+  <path d="M0 420H390V844H0Z" fill="url(#floor)"/><path d="M0 420H390V844H0Z" fill="url(#planks)" opacity=".6"/>
+  <path d="M40 300q0-40 40-40h210q40 0 40 40v120H40Z" fill="#c9c7bc"/>
+  <path d="M40 300q0-40 40-40h210q40 0 40 40" fill="none" stroke="#3a3430" stroke-width="6"/>
+  <rect x="58" y="340" width="274" height="60" rx="10" fill="#b5b3a8"/>
+  <path d="M330 360h60v120h-60q-10-60 0-120Z" fill="#7b6f63"/>
+  <path d="M30 520L360 520L390 600L0 600Z" fill="#3b3a35"/>
+  <rect x="0" y="600" width="390" height="26" fill="#22221f"/>
+  <rect x="14" y="626" width="16" height="110" fill="#22221f"/><rect x="360" y="626" width="16" height="110" fill="#22221f"/>
+  <path d="M96 470q-6 30 -26 40q-10 20 6 40h42q16-20 6-40q-20-10 -26-40Z" fill="#e7e9e2"/>
+  <g transform="rotate(14 214 540)"><path d="M190 490h50q8 0 6 14l-6 50h-44l-8-50q-2-14 2-14Z" fill="#f0f1ec"/><circle cx="214" cy="525" r="9" fill="#c28f9a" opacity=".7"/></g>
+  <path d="M296 420q14 20 6 40q-12 30 0 50l-10 30h32l-10-30q12-20 0-50q-8-20 6-40Z" fill="#b9ad7f"/>`;
+}
+function fx(){
+  let noise = ''; let s = 7;
+  for(let i=0;i<260;i++){ s=s*16807%2147483647; const x=s%390; s=s*16807%2147483647; const y=s%844; noise+=`<rect x="${x}" y="${y}" width="2" height="1" fill="#fff" opacity=".18"/>`; }
+  return `<rect width="390" height="844" fill="url(#scan)"/>${noise}<rect width="390" height="844" fill="url(#vig)"/>
+  <circle cx="26" cy="44" r="6" fill="var(--rec)"/><text class="osd" x="38" y="49">REC</text>
+  <text class="osd" x="372" y="49" text-anchor="end">2026-12-04 14:22:07</text>
+  <text class="osd" x="18" y="74">CAM 01 · LIVING ROOM</text>`;
+}
+
+// 털 가장자리: 외곽선 위 점들에서 바깥쪽으로 짧은 털 선
+function fringe(pts, cx, cy, col, n, len){
+  let out = '';
+  for(let i=0;i<n;i++){
+    const t = rnd()*(pts.length-1), k = Math.floor(t), f = t-k;
+    const x = pts[k][0]+(pts[k+1][0]-pts[k][0])*f, y = pts[k][1]+(pts[k+1][1]-pts[k][1])*f;
+    let dx = x-cx, dy = y-cy; const d = Math.hypot(dx,dy)||1; dx/=d; dy/=d;
+    const a = (rnd()-.5)*.8, L = len*(.5+rnd()), ex = x+(dx*Math.cos(a)-dy*Math.sin(a))*L, ey = y+(dx*Math.sin(a)+dy*Math.cos(a))*L;
+    out += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}" stroke="${col}" stroke-width="${(1+rnd()*1.4).toFixed(1)}" stroke-linecap="round" opacity="${(.5+rnd()*.5).toFixed(2)}"/>`;
+  }
+  return out;
+}
+const OUTLINE = [[-38,240],[-36,60],[-50,10],[-48,-30],[-36,-58],[-14,-68],[10,-68],[34,-58],[48,-30],[50,10],[38,60],[38,240]];
+
+// 가만히 있는 앞발(위에서 내려다본 발등). 원점이 발 가운데, 팔은 아래로
+function restPaw(style){
+  const dark = style === 'dark', fill = dark ? 'url(#darkG)' : 'url(#furG)';
+  let g = `<path d="M-38 240L-36 60Q-52 20 -48 -26Q-40 -60 -12 -66Q0 -68 12 -66Q40 -60 48 -26Q52 20 38 60L38 240Z" fill="${fill}"/>`;
+  for(const [x,y] of [[-30,-50],[-10,-62],[10,-62],[30,-50]]) g += `<ellipse cx="${x}" cy="${y}" rx="15" ry="13" fill="${fill}"/>`;
+  if(!dark){
+    for(const y of [110,150,190]) g += `<path d="M-37 ${y}q37 -14 75 0" stroke="#8a5a2e" stroke-width="9" fill="none" opacity=".55"/>`;
+    g += `<path d="M-20 -40q20 -8 40 0" stroke="#f0c896" stroke-width="5" fill="none" opacity=".5"/>`;
+    for(const x of [-20,0,20]) g += `<path d="M${x} -58v10" stroke="#7a4d26" stroke-width="2" opacity=".6"/>`;
+    g += fringe(OUTLINE, 0, 40, '#f2d2a6', 90, 9) + fringe(OUTLINE, 0, 40, '#8a5a2e', 40, 7);
+  } else {
+    g += `<path d="M-46 -20Q-40 -58 -12 -66Q10 -70 36 -58" stroke="#9aa59a" stroke-width="3" fill="none" opacity=".7"/>`;
+    g += fringe(OUTLINE, 0, 40, '#2a2c28', 60, 6);
+  }
+  return g;
+}
+// 치는 앞발(발바닥이 보이게 들어 올림)
+function swipePaw(style){
+  const dark = style === 'dark', fill = dark ? 'url(#darkG)' : 'url(#furG)';
+  let g = `<path d="M-40 260L-38 70Q-60 30 -56 -14Q-48 -56 -14 -64Q0 -66 14 -64Q48 -56 56 -14Q60 30 38 70L40 260Z" fill="${fill}"/>`;
+  const toes = [[-36,-40],[-13,-56],[13,-56],[36,-40]];
+  for(const [x,y] of toes) g += `<ellipse cx="${x}" cy="${y}" rx="16" ry="15" fill="${fill}"/>`;
+  if(!dark){
+    for(const [x,y] of toes) g += `<ellipse cx="${x}" cy="${y+2}" rx="9" ry="8" fill="#d98f8f"/><path d="M${x} ${y-14}q3 -12 -2 -20" stroke="#f4f1ea" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    g += `<path d="M-26 0q26 -26 52 0q8 22 -10 30q-16 6 -32 0q-18 -8 -10 -30Z" fill="#d98f8f"/>`;
+    g += `<path d="M-18 4q18 -14 36 0" stroke="#f2b8b0" stroke-width="3" fill="none" opacity=".7"/>`;
+    for(const y of [130,175,220]) g += `<path d="M-39 ${y}q39 -14 78 0" stroke="#8a5a2e" stroke-width="9" fill="none" opacity=".55"/>`;
+    g += fringe(OUTLINE.map(([x,y])=>[x*1.12,y]), 0, 40, '#f2d2a6', 100, 10);
+  } else {
+    g += `<path d="M-54 -14Q-48 -56 -14 -64Q10 -68 44 -54" stroke="#9aa59a" stroke-width="3" fill="none" opacity=".7"/>`;
+    for(const [x,y] of toes) g += `<path d="M${x} ${y-14}q3 -12 -2 -20" stroke="#5a5f58" stroke-width="3" fill="none"/>`;
+    g += fringe(OUTLINE.map(([x,y])=>[x*1.12,y]), 0, 40, '#2a2c28', 60, 6);
+  }
+  return g;
+}
+function phone(o){
+  seed = 11 + o.n * 7;
+  // 가만히 있는 왼발, 치는 오른발
+  const rest = o.peek
+    ? `<g transform="translate(70 836) rotate(8) scale(.9)">${restPaw(o.style)}</g>`
+    : `<g transform="translate(78 760) rotate(10) scale(1)">${restPaw(o.style)}</g>`;
+  const swipe = `<g transform="translate(262 590) rotate(-24) scale(1.05)">${swipePaw(o.style)}</g>`;
+  const blur = `<path d="M330 700q-40 -60 -70 -120" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="2 8" opacity=".6"/>`;
+  const labs = `<text class="lab" x="70" y="${o.peek ? 770 : 650}" text-anchor="middle">${o.peek ? '평소: 발끝만' : '평소'}</text><text class="lab" x="300" y="470" text-anchor="middle">칠 때</text>`;
+  return `<svg viewBox="0 0 390 844" role="img" aria-label="${o.name} 시안">${bg()}${rest}${blur}${swipe}${fx()}${labs}</svg>`;
+}
+document.getElementById('grid').innerHTML = OPTS.map(o => `
+  <section class="opt">
+    <div class="phone">${phone(o)}</div>
+    <h2><b>${o.n}</b>${o.name}</h2>
+    <ul>${o.good.map(t=>`<li class="good">${t}</li>`).join('')}${o.bad.map(t=>`<li class="bad">${t}</li>`).join('')}</ul>
+    <p class="cost">${o.cost}</p>
+  </section>`).join('');
+}
+</script>
