@@ -5,7 +5,7 @@
 ## 컨셉 (2026-12-03 사용자와 정함)
 
 - 게임 이름: **Cat is Love** (2026-12-04 사용자가 정함. 그 전 catrun. 처음엔 catgo로 저장소를 만들었다가 catrun으로 바꿈. 빈 저장소 trimarrai/catgo가 남아 있으니 GitHub 설정에서 지워도 된다)
-- GitHub 조직·주소: `catislovv` / https://catislovv.github.io/ (2026-12-04 사용자가 정함). catrun·catrush·catdash·catislove는 이미 다른 사람이 쓰는 이름이라 안 됨(GitHub 사용자 검색 `gh api -X GET search/users -f q='이름 in:login'`으로 확인, 대소문자 구분 안 함). 사용자가 조직을 만들고 trimarrai/catrun을 옮긴 뒤 저장소 이름을 catislovv.github.io로 바꾸고 Pages를 켜는 중. 끝나면 이 세션에서 새 저장소를 연결(add_repo)하고 실제 주소를 열어 확인한다
+- GitHub 조직·주소: `catislovv` / https://catislovv.github.io/ (2026-12-04 사용자가 정함). catrun·catrush·catdash·catislove는 이미 다른 사람이 쓰는 이름이라 안 됨(GitHub 사용자 검색 `gh api -X GET search/users -f q='이름 in:login'`으로 확인, 대소문자 구분 안 함). 사용자가 조직을 만들고 trimarrai/catrun을 옮겨 저장소 이름을 catislovv.github.io로 바꾸고 Pages를 켰다. 2026-12-04 실제 주소 https://catislovv.github.io/ 를 열어 확인함(제목 Cat is Love, D, 첫 화면 약 7초, 탭하면 고양이가 움직임, 404 없음). 저장소는 catislovv/catislovv.github.io, main에 올리면 1분쯤 뒤 사이트에 반영
 - 1인칭 고양이가 집 안을 돌아다니며 몰래 물건을 떨어뜨린다. 화면에는 고양이 앞발만 보인다
 - 단순 색면 3D인 기존 게임 Catlateral Damage와 다르게 "실사풍"으로 가되, 화면 전체를 펫캠(CCTV) 영상처럼 보이게 한다(거친 화질, 날짜·시각, REC 빨간 점). 거친 화질이 실사 재료의 부족한 품질을 가려 휴대폰에서도 가볍게 실사 느낌을 내려는 의도
 - 규칙 차별점 후보: 주인이 펫캠을 가끔 확인하고, 찍히는 동안에는 얌전한 척해야 한다
@@ -18,7 +18,7 @@
 - 돌아다니기 측정(README "측정 결과 2"): D 평균 41 FPS, 내려받기 7.6MB, 방 넘을 때 끊김 50ms. 2K 원본(A·B)은 96MB, 질감 메모리 1.5GB로 휴대폰 불가
 - 첫 측정 결과와 결론은 `README.md`의 "측정 결과". 요약: 2K 원본은 휴대폰에 무리(질감 그래픽 메모리 약 0.8GB, 4G에서 첫 화면 40초), 512 질감 + 펫캠(렌더 35%)이 가장 현실적
 - 휴대폰용 시험 페이지(claude.ai 비공개): https://claude.ai/artifact/5vcsZAwg3EKzqQw2faX6Jw (거실+부엌, C·D만. A·B는 96MB라 뺌). 예전 거실 하나 버전은 https://claude.ai/artifact/GMu5DpFFSJy7MoYZCA66jG
-- 2026-12-03 사용자가 trimarrai/catrun을 공개로 바꾸고 GitHub Pages로 열기로 정함(조직은 만들지 않음). 주소 https://trimarrai.github.io/catrun/ . 공개 전환과 Pages 켜기는 이 세션 권한으로 안 돼 사용자가 직접 했다. 2026-12-04 실제 주소를 열어 확인함(휴대폰 크기 화면, D, 첫 화면 약 6초, 탭하면 고양이가 움직임, 404 없음). 사이트에서는 A·B 단추를 숨긴다(2K 재료가 저장소에 없음). main에 올리면 1분쯤 뒤 반영된다
+- (지난 기록) 2026-12-03 trimarrai/catrun을 공개로 바꾸고 GitHub Pages로 열었다. 예전 주소 https://trimarrai.github.io/catrun/ 은 조직으로 옮긴 뒤 열리지 않는다. 공개 전환과 Pages 켜기는 이 세션 권한으로 안 돼 사용자가 직접 했다. 2026-12-04 실제 주소를 열어 확인함(휴대폰 크기 화면, D, 첫 화면 약 6초, 탭하면 고양이가 움직임, 404 없음). 사이트에서는 A·B 단추를 숨긴다(2K 재료가 저장소에 없음). main에 올리면 1분쯤 뒤 반영된다
 
 ## 다음 할 일 후보
 
